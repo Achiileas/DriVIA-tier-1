@@ -88,11 +88,7 @@
                 <DataAnnotationsValidator />
 
                 <div class="login-field">
-
-                    <label for="username">
-                        Username
-                    </label>
-
+                    
                     <label for="email">
                         Email
                     </label>
@@ -102,9 +98,9 @@
                                class="login-input"
                                placeholder="Enter your email"
                                autocomplete="username"
-                               @bind-Value="loginRequest.Email" />
+                               @bind-Value="loginRequest.Email"/>
 
-                    <ValidationMessage For="@(() => loginRequest.Email)" />
+                    <ValidationMessage For="@(() => loginRequest.Email)"/>
 
                 </div>
 
@@ -230,6 +226,10 @@
         catch (Exception e)
         {
             message = e.Message;
+        }
+        finally
+        {
+            isLoading = false;
         }
     }
 }

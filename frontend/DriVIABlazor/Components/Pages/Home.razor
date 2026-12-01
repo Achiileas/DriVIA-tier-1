@@ -145,8 +145,7 @@
             errorMessage = "Pick-up must be in the future, and return must be after pick-up.";
             return;
         }
-
-                     string url = $"/cars?locationId={locationId}" +
+        string url = $"/cars?locationId={locationId}" + 
                      $"&pickup={pickup:yyyy-MM-ddTHH:mm}" +
                      $"&returnDate={dropoff:yyyy-MM-ddTHH:mm}";
 

@@ -14,10 +14,10 @@
 @code {
     private async Task HandleLogout()
     {
-        //Remove the user from sessionStorage and tell the app nobody is logged in.
+        // Remove the user from sessionStorage and tell the app nobody is logged in.
         await ((SimpleAuthProvider)AuthProvider).LogoutAsync();
 
-        //Navigate to the home page after logout.
+        // Navigate to the home page after logout.
         Navigation.NavigateTo("/");
     }
 }

@@ -163,6 +163,14 @@ else
             errorMessage = ex.Message;
         }
     }
+    
+    //Here is the small explanation regarding this method:
+    
+    // Approve, pickup and return follow the same three steps:
+    // 1. call the matching Tier 2 endpoint (PUT /api/employee/reservations/{id}/approve, /pickup or /return)
+    // 2. show a success or error message
+    // 3. reload the list, so the table shows the new status from the database
+    // Status flow: PENDING -> APPROVED -> ACTIVE -> COMPLETED
 
     private async Task ApproveAsync(int id)
     {
@@ -205,14 +213,7 @@ else
             isSaving = false;
         }
     }
-
-    //Here is the small explanation regarding this method:
     
-    // Approve, pickup and return follow the same three steps:
-    // 1. call the matching Tier 2 endpoint (PUT /api/employee/reservations/{id}/approve, /pickup or /return)
-    // 2. show a success or error message
-    // 3. reload the list, so the table shows the new status from the database
-    // Status flow: PENDING -> APPROVED -> ACTIVE -> COMPLETED
     private async Task ReturnAsync(int id)
     {
         isSaving = true;
