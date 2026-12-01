@@ -1,27 +1,43 @@
 ﻿@page "/register"
 
-@using DriVIABlazor.Models
+@using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
 
-@inject IRegistrationService RegistrationService
+@inject IUserService UserService
 
 <PageTitle>Register - DriVIA</PageTitle>
 
 <h3>Create Customer Account</h3>
 
 <div class="mb-3">
-    <label>Username</label>
+    <label>Full Name</label>
     <input class="form-control"
            type="text"
-           @bind="registrationRequest.Username"
+           @bind="registerRequest.Name"
            disabled="@isLoading" />
 </div>
 
 <div class="mb-3">
-    <label>Password</label>
+    <label>Email</label>
+    <input class="form-control"
+           type="email"
+           @bind="registerRequest.Email"
+           disabled="@isLoading" />
+</div>
+
+<div class="mb-3">
+    <label>Phone Number</label>
+    <input class="form-control"
+           type="tel"
+           @bind="registerRequest.PhoneNumber"
+           disabled="@isLoading" />
+</div>
+
+<div class="mb-3">
+    <label>Password (at least @MinPasswordLength characters)</label>
     <input class="form-control"
            type="password"
-           @bind="registrationRequest.Password"
+           @bind="registerRequest.Password"
            disabled="@isLoading" />
 </div>
 
@@ -39,8 +55,14 @@
     @(isLoading ? "Creating account..." : "Create Account")
 </button>
 
+<p class="mt-3">
+    @message
 
-<p class="mt-3">@message</p>
+    @if (registered)
+    {
+        <a href="/login">Log in now</a>
+    }
+</p>
 
 <p>
     Already have an account?
@@ -48,34 +70,45 @@
 </p>
 
 @code {
-    private RegistrationRequest registrationRequest = new();
+    // Guys, here i added same rule as Tier 3 (UserServiceImpl.MIN_PASSWORD_LENGTH)
+    private const int MinPasswordLength = 6;
+
+    private RegisterRequest registerRequest = new();
     private string confirmPassword = "";
     private string message = "";
     private bool isLoading = false;
-    
+    private bool registered = false;
+
     private async Task HandleRegistration()
     {
         message = "";
+        registered = false;
 
-        if (string.IsNullOrWhiteSpace(registrationRequest.Username))
+        if (string.IsNullOrWhiteSpace(registerRequest.Name))
         {
-            message = "Please enter a username.";
+            message = "Please enter your name.";
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(registrationRequest.Password))
+        if (string.IsNullOrWhiteSpace(registerRequest.Email) || !registerRequest.Email.Contains('@'))
+        {
+            message = "Please enter a valid email.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(registerRequest.Password))
         {
             message = "Please enter a password.";
             return;
         }
 
-        if (registrationRequest.Password.Length < 8)
+        if (registerRequest.Password.Length < MinPasswordLength)
         {
-            message = "Password must contain at least 8 characters.";
+            message = $"Password must contain at least {MinPasswordLength} characters.";
             return;
         }
 
-        if (registrationRequest.Password != confirmPassword)
+        if (registerRequest.Password != confirmPassword)
         {
             message = "Passwords do not match.";
             return;
@@ -85,28 +118,17 @@
 
         try
         {
-            bool success =
-                await RegistrationService.RegisterAsync(registrationRequest);
+            await UserService.RegisterAsync(registerRequest);
 
-            if (success)
-            {
-                message = "Account created successfully! You can now log in.";
+            registered = true;
+            message = "Account created successfully!";
 
-                registrationRequest = new RegistrationRequest();
-                confirmPassword = "";
-            }
-            else
-            {
-                message = "Registration failed. Please check your information.";
-            }
+            registerRequest = new RegisterRequest();
+            confirmPassword = "";
         }
-        catch (HttpRequestException)
+        catch (Exception ex)
         {
-            message = "Cannot connect to the server.";
-        }
-        catch (Exception)
-        {
-            message = "Registration failed. Please try again.";
+            message = ex.Message;
         }
         finally
         {

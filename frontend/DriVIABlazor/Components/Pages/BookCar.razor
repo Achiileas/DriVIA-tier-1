@@ -213,23 +213,23 @@
 
         try
         {
-        ClaimsPrincipal user = (await AuthState).User;
-        reservation.CustomerId = user.GetUserId();
+            ClaimsPrincipal user = (await AuthState).User;
+            reservation.CustomerId = user.GetUserId();
 
-        createdReservation = await ReservationService.CreateAsync(reservation);
+            createdReservation = await ReservationService.CreateAsync(reservation);
 
-        message = $"Reservation #{createdReservation.Id} created. " +
-        $"Total: {createdReservation.TotalPrice} DKK. " +
-        $"Status: {createdReservation.Status} (an employee will approve it).";
-        messageClass = "alert alert-success";
+            message = $"Reservation #{createdReservation.Id} created. " +
+            $"Total: {createdReservation.TotalPrice} DKK. " +
+            $"Status: {createdReservation.Status} (an employee will approve it).";
+            messageClass = "alert alert-success";
         }
         catch (Exception ex)
         {
-        ShowValidationError(ex.Message);
+            ShowValidationError(ex.Message);
         }
         finally
         {
-        isSaving = false;
+            isSaving = false;
         }
     }
 }
