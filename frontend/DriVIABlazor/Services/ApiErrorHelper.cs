@@ -4,7 +4,9 @@ namespace DriVIABlazor.Services;
 
 public static class ApiErrorHelper
 {
-    public static async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> request)
+    // unauthorizedMessage: optional text for 401, used by login ("Wrong email or password.")
+    public static async Task<HttpResponseMessage> SendAsync(Func<Task<HttpResponseMessage>> request,
+        string? unauthorizedMessage = null)
     {
         HttpResponseMessage response;
 
@@ -23,7 +25,9 @@ public static class ApiErrorHelper
 
         if (!response.IsSuccessStatusCode)
         {
-            string message = GetErrorMessage(response.StatusCode);
+            string message = response.StatusCode == HttpStatusCode.Unauthorized && unauthorizedMessage != null
+                ? unauthorizedMessage
+                : GetErrorMessage(response.StatusCode);
             response.Dispose();
             throw new Exception(message);
         }
@@ -36,7 +40,7 @@ public static class ApiErrorHelper
         return statusCode switch
         {
             HttpStatusCode.BadRequest => "Please check your entered information.",
-            HttpStatusCode.Unauthorized => "Wrong email or password.",
+            HttpStatusCode.Unauthorized => "You are not logged in, or your session has expired. Please log in again.",
             HttpStatusCode.Forbidden => "You do not have permission to perform this action.",
             HttpStatusCode.NotFound => "The requested information could not be found.",
             HttpStatusCode.Conflict => "This conflicts with existing data (for example the car is already booked, or the email is taken).",

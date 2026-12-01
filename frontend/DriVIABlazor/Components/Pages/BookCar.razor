@@ -104,7 +104,6 @@
     [SupplyParameterFromQuery(Name = "returnDate")]
     public DateTime? SearchReturn { get; set; }
     
-    // For the logged-in user, so we can read the customer id from the "Id" claim
     [CascadingParameter]
     private Task<AuthenticationState> AuthState { get; set; } = default!;
 
@@ -213,9 +212,6 @@
 
         try
         {
-            ClaimsPrincipal user = (await AuthState).User;
-            reservation.CustomerId = user.GetUserId();
-
             createdReservation = await ReservationService.CreateAsync(reservation);
 
             message = $"Reservation #{createdReservation.Id} created. " +

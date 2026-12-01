@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
 using DriVIABlazor.Dtos;
@@ -8,7 +9,7 @@ using Microsoft.JSInterop;
 
 namespace DriVIABlazor.Auth;
 
-//Anushka, here I wrote short overview for you on how it works:)
+// here is short overview for on how it works
 
 // 1. Login sends email + password to Tier 2 (/api/auth/login)
 // 2. The returned user is saved in the browser's sessionStorage, so a page refresh keeps you logged in
@@ -29,11 +30,13 @@ public class SimpleAuthProvider : AuthenticationStateProvider
     public async Task<UserDto> LoginAsync(string email, string password)
     {
         LoginRequest request = new() { Email = email, Password = password };
-
+        
         using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
-            () => client.PostAsJsonAsync("api/auth/login", request));
+            () => client.PostAsJsonAsync("api/auth/login", request),
+            "Wrong email or password.");
 
         UserDto user = (await response.Content.ReadFromJsonAsync<UserDto>())!;
+        SetToken(user.Token);
 
         string userAsJson = JsonSerializer.Serialize(user);
         await jsRuntime.InvokeVoidAsync("sessionStorage.setItem", StorageKey, userAsJson);
@@ -44,6 +47,7 @@ public class SimpleAuthProvider : AuthenticationStateProvider
 
     public async Task LogoutAsync()
     {
+        SetToken(null);
         await jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", StorageKey);
 
         NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(new ClaimsPrincipal())));
@@ -59,7 +63,7 @@ public class SimpleAuthProvider : AuthenticationStateProvider
         }
         catch (InvalidOperationException)
         {
-           
+            // JavaScript is not available yet, so nobody is logged in
             return new AuthenticationState(new ClaimsPrincipal());
         }
 
@@ -69,6 +73,7 @@ public class SimpleAuthProvider : AuthenticationStateProvider
         }
 
         UserDto user = JsonSerializer.Deserialize<UserDto>(userAsJson)!;
+        SetToken(user.Token);
         return new AuthenticationState(CreatePrincipal(user));
     }
 
@@ -79,11 +84,19 @@ public class SimpleAuthProvider : AuthenticationStateProvider
             new Claim(ClaimTypes.Name, user.Name),
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role),
-            new Claim("Id", user.Id.ToString())
+            new Claim("Id", user.UserId.ToString())
         };
 
         ClaimsIdentity identity = new(claims, "apiauth");
         return new ClaimsPrincipal(identity);
+    }
+    
+    // Tier 2 checks this header on protected endpoints: "Authorization: Bearer <token>"
+    private void SetToken(string? token)
+    {
+        client.DefaultRequestHeaders.Authorization = string.IsNullOrEmpty(token)
+            ? null
+            : new AuthenticationHeaderValue("Bearer", token);
     }
 }
 

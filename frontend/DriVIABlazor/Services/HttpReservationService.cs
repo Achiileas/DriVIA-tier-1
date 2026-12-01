@@ -24,10 +24,10 @@ public class HttpReservationService : IReservationService
         return (await response.Content.ReadFromJsonAsync<ReservationDto>())!;
     }
 
-    public async Task<List<ReservationDto>> GetForCustomerAsync(int customerId)
+    public async Task<List<ReservationDto>> GetForCustomerAsync()
     {
         using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
-            () => client.GetAsync($"api/customer/reservations?customerId={customerId}"));
+            () => client.GetAsync("api/customer/reservations"));
         return await response.Content.ReadFromJsonAsync<List<ReservationDto>>() ?? new();
     }
 

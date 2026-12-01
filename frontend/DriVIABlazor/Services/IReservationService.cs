@@ -7,7 +7,7 @@ public interface IReservationService
 {
     // Customer
     Task<ReservationDto> CreateAsync(CreateReservationDto dto);
-    Task<List<ReservationDto>> GetForCustomerAsync(int customerId);
+    Task<List<ReservationDto>> GetForCustomerAsync();
     Task<ReservationDto> UpdateAsync(int id, UpdateReservationDto dto);
     Task<ReservationDto> CancelAsync(int id);
 

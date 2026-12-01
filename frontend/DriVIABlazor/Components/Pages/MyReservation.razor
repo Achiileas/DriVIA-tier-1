@@ -245,13 +245,12 @@
 </div>
 
 @code {
-    // The logged-in user, so we can check the role and read the customer id
+    // The logged-in user, so we can check the role
     [CascadingParameter]
     private Task<AuthenticationState> AuthState { get; set; } = default!;
 
     private bool loading = true;
     private bool isCustomer;
-    private int customerId;
     private bool isSaving;
 
     private string errorMessage = "";
@@ -283,8 +282,7 @@
 
             if (isCustomer)
             {
-                customerId = user.GetUserId();
-                reservations = await ReservationService.GetForCustomerAsync(customerId);
+                reservations = await ReservationService.GetForCustomerAsync();
             }
         }
         catch (Exception e)
@@ -376,7 +374,7 @@
     {
         try
         {
-            reservations = await ReservationService.GetForCustomerAsync(customerId);
+            reservations = await ReservationService.GetForCustomerAsync();
         }
         catch (Exception e)
         {
