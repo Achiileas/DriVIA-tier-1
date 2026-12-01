@@ -61,22 +61,12 @@ builder.Services.AddScoped<ILocationService, HttpLocationService>();
 builder.Services.AddScoped<IReservationService, HttpReservationService>();
 builder.Services.AddScoped<IUserService, HttpUserService>();
 
-builder.Services.AddAuthentication("Cookies")
-    .AddCookie("Cookies", options =>
-    {
-        options.LoginPath = "/login";
-        options.AccessDeniedPath = "/login";
-    });
-
-builder.Services.AddAuthorization();
-
+// Login state: SimpleAuthProvider keeps the user in sessionStorage
+builder.Services.AddScoped<AuthenticationStateProvider, SimpleAuthProvider>();
+builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddScoped<SimpleAuthService>();
-
-builder.Services.AddScoped<AuthenticationStateProvider>(provider =>
-    provider.GetRequiredService<SimpleAuthService>());
-
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
@@ -88,9 +78,6 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 
 app.UseHttpsRedirection();
-
-app.UseAuthentication();
-app.UseAuthorization();
 
 app.UseAntiforgery();
 

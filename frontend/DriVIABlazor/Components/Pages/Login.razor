@@ -1,9 +1,8 @@
 @page "/login"
 
-@using DriVIABlazor.Models
+@using DriVIABlazor.Dtos
 
-@inject DriVIABlazor.Services.LoginService LoginService
-@inject DriVIABlazor.Services.SimpleAuthService SimpleAuthService
+@inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Navigation
 
 <PageTitle>Login - DriVIA</PageTitle>
@@ -94,13 +93,18 @@
                         Username
                     </label>
 
-                    <InputText id="username"
-                               class="login-input"
-                               placeholder="Enter your username"
-                               autocomplete="username"
-                               @bind-Value="loginRequest.Username" />
+                    <label for="email">
+                        Email
+                    </label>
 
-                    <ValidationMessage For="@(() => loginRequest.Username)" />
+                    <InputText id="email"
+                               type="email"
+                               class="login-input"
+                               placeholder="Enter your email"
+                               autocomplete="username"
+                               @bind-Value="loginRequest.Email" />
+
+                    <ValidationMessage For="@(() => loginRequest.Email)" />
 
                 </div>
 
@@ -200,9 +204,9 @@
         message = "";
         loginSuccessful = false;
 
-        if (string.IsNullOrWhiteSpace(loginRequest.Username))
+        if (string.IsNullOrWhiteSpace(loginRequest.Email))
         {
-            message = "Please enter your username.";
+            message = "Please enter your email.";
             return;
         }
 
@@ -216,47 +220,16 @@
 
         try
         {
-            var response = await LoginService.LoginAsync(loginRequest);
+            UserDto user = await ((SimpleAuthProvider)AuthProvider).LoginAsync(loginRequest.Email, loginRequest.Password);
 
-            if (response != null &&
-                response.UserId > 0 &&
-                !string.IsNullOrWhiteSpace(response.Name) &&
-                !string.IsNullOrWhiteSpace(response.Role))
-            {
-                SimpleAuthService.Login(
-                    response.Name,
-                    response.Role,
-                    response.UserId
-                );
+            loginSuccessful = true;
+            message = "Login successful!";
 
-                loginSuccessful = true;
-                message = "Login successful!";
-
-                if (response.Role == "CUSTOMER")
-                {
-                    Navigation.NavigateTo("/my-reservations");
-                }
-            }
-            else
-            {
-                message = "Invalid username or password. Please try again.";
-            }
+            Navigation.NavigateTo(user.Role == "EMPLOYEE" ? "/employee/vehicles" : "/my-reservations");
         }
-        catch (HttpRequestException)
+        catch (Exception e)
         {
-            message = "Unable to connect to the server. Please try again later.";
-        }
-        catch (TaskCanceledException)
-        {
-            message = "The request timed out. Please try again.";
-        }
-        catch (Exception)
-        {
-            message = "Login failed. Please try again.";
-        }
-        finally
-        {
-            isLoading = false;
+            message = e.Message;
         }
     }
 }
