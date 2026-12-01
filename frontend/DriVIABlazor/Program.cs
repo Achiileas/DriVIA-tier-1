@@ -1,7 +1,7 @@
-
 using Microsoft.AspNetCore.Components.Authorization;
 using DriVIABlazor.Components;
 using DriVIABlazor.Services;
+using DriVIABlazor.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -49,6 +49,17 @@ builder.Services.AddHttpClient<IRegistrationService, RegistrationService>(client
 
     client.BaseAddress = new Uri(baseUrl);
 });
+
+builder.Services.AddScoped(sp => new HttpClient
+{
+    BaseAddress = new Uri(builder.Configuration["JavaApi:BaseUrl"]
+                          ?? throw new InvalidOperationException("Java API URL is missing."))
+});
+
+builder.Services.AddScoped<IVehicleService, HttpVehicleService>();
+builder.Services.AddScoped<ILocationService, HttpLocationService>();
+builder.Services.AddScoped<IReservationService, HttpReservationService>();
+builder.Services.AddScoped<IUserService, HttpUserService>();
 
 builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options =>
