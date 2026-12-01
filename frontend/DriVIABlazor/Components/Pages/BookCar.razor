@@ -1,98 +1,122 @@
-﻿@using Microsoft.AspNetCore.Authorization
-@attribute [Authorize(Roles = "CUSTOMER")]
+﻿@page "/book-car/{VehicleId:int}"
 
-@page "/book-car/{VehicleId:long}"
-
-@using DriVIABlazor.Models
+@using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
-@inject CarApiService CarApiService
+@inject IVehicleService VehicleService
+@inject IReservationService ReservationService
 
 <PageTitle>Book a Car - DriVIA</PageTitle>
 
 <h3>Book a Car</h3>
 
-@if (loading)
-{
-    <p>Loading vehicle details...</p>
-}
-else if (errorMessage != "")
-{
-    <div class="alert alert-danger">
-        @errorMessage
-    </div>
-}
-else if (car != null)
-{
-    <h4>@car.Model</h4>
-
-    <p><strong>Category:</strong> @car.Category</p>
-    <p><strong>Gearbox:</strong> @car.Gearbox</p>
-    <p><strong>Location:</strong> @car.LocationName</p>
-    <p><strong>Price per day:</strong> @car.PricePerDay DKK</p>
-
-    <hr />
-
-    <h4>Reservation Details</h4>
-
-    <div class="mb-3">
-        <label>Pickup Date and Time</label>
-        <input type="datetime-local"
-               class="form-control"
-               min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")"
-               @bind="reservation.PickupDate"
-               @bind:after="ResetEstimate" />
-    </div>
-
-    <div class="mb-3">
-        <label>Return Date and Time</label>
-        <input type="datetime-local"
-               class="form-control"
-               min="@reservation.PickupDate.ToString("yyyy-MM-ddTHH:mm")"
-               @bind="reservation.ReturnDate"
-               @bind:after="ResetEstimate" />
-    </div>
-
-    @if (estimatedPrice > 0)
-    {
-        <div class="alert alert-info">
-            <h5>Estimated Rental Price</h5>
-
-            <p>Price per day: @car.PricePerDay DKK</p>
-            <p>Rental days: @rentalDays</p>
-            <p><strong>Total: @estimatedPrice DKK</strong></p>
+<AuthorizeView Roles="CUSTOMER">
+    <NotAuthorized>
+        <div class="alert alert-warning">
+            Please <a href="/login">log in as a customer</a> to book a car.
         </div>
-    }
+    </NotAuthorized>
 
-    <button class="btn btn-primary"
-            @onclick="HandleBooking">
-        Continue
-    </button>
+    <Authorized>
 
-    @if (!string.IsNullOrWhiteSpace(message))
-    {
-        <div class="@messageClass mt-3">
-            @message
-        </div>
-    }
-}
+        @if (loading)
+        {
+            <p>Loading vehicle details...</p>
+        }
+        else if (errorMessage != "")
+        {
+            <div class="alert alert-danger">
+                @errorMessage
+            </div>
+        }
+        else if (car != null)
+        {
+            <h4>@car.Model</h4>
+
+            <p><strong>Category:</strong> @car.Category</p>
+            <p><strong>Gearbox:</strong> @car.Gearbox</p>
+            <p><strong>Location:</strong> @car.LocationName</p>
+            <p><strong>Price per day:</strong> @car.PricePerDay DKK</p>
+
+            <hr />
+
+            <h4>Reservation Details</h4>
+
+            <div class="mb-3">
+                <label>Pickup Date and Time</label>
+                <input type="datetime-local"
+                       class="form-control"
+                       min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")"
+                       @bind="reservation.PickupDate"
+                       @bind:after="ResetEstimate" />
+            </div>
+
+            <div class="mb-3">
+                <label>Return Date and Time</label>
+                <input type="datetime-local"
+                       class="form-control"
+                       min="@reservation.PickupDate.ToString("yyyy-MM-ddTHH:mm")"
+                       @bind="reservation.ReturnDate"
+                       @bind:after="ResetEstimate" />
+            </div>
+
+            @if (estimatedPrice > 0)
+            {
+                <div class="alert alert-info">
+                    <h5>Estimated Rental Price</h5>
+
+                    <p>Price per day: @car.PricePerDay DKK</p>
+                    <p>Rental days: @rentalDays</p>
+                    <p><strong>Total: @estimatedPrice DKK</strong></p>
+                </div>
+            }
+
+            @if (createdReservation == null)
+            {
+                <button class="btn btn-primary"
+                        disabled="@isSaving"
+                        @onclick="HandleBooking">
+                    @(isSaving ? "Booking..." : "Confirm booking")
+                </button>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(message))
+            {
+                <div class="@messageClass mt-3">
+                    @message
+
+                    @if (createdReservation != null)
+                    {
+                        <a href="/my-reservations" class="btn btn-primary btn-sm ms-2">Go to My Reservations</a>
+                    }
+                </div>
+            }
+        }
+    </Authorized>
+    </AuthorizeView>
 
 @code {
     [Parameter]
-    public long VehicleId { get; set; }
+    public int VehicleId { get; set; }
 
     [SupplyParameterFromQuery(Name = "pickup")]
     public DateTime? SearchPickup { get; set; }
 
     [SupplyParameterFromQuery(Name = "returnDate")]
     public DateTime? SearchReturn { get; set; }
+    
+    // For the logged-in user, so we can read the customer id from the "Id" claim
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
 
-    private Car? car;
-    private CreateReservationRequest reservation = new();
+    private VehicleDto? car;
+    private CreateReservationDto reservation = new();
 
     private bool loading = true;
     private string errorMessage = "";
     private string message = "";
     private string messageClass = "";
+    private bool isSaving;
+    private ReservationDto? createdReservation;
 
     private int rentalDays;
     private decimal estimatedPrice;
@@ -103,6 +127,7 @@ else if (car != null)
         rentalDays = 0;
         message = "";
         messageClass = "";
+        createdReservation = null;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -120,53 +145,25 @@ else if (car != null)
 
         try
         {
-            car = await CarApiService.GetCarByIdAsync(VehicleId);
-
-            if (car == null)
-            {
-                errorMessage =
-                    "The selected vehicle could not be found.";
-            }
+            car = await VehicleService.GetByIdAsync(VehicleId);
         }
         catch (Exception ex)
         {
-            errorMessage = GetFriendlyError(ex);
+            errorMessage = ex.Message;
         }
         finally
         {
             loading = false;
         }
     }
-
-    private string GetFriendlyError(Exception ex)
-    {
-        if (ex.Message ==
-            "Unable to connect to the service. Please try again later." ||
-            ex.Message ==
-            "The request timed out. Please try again.")
-        {
-            return ex.Message;
-        }
-
-        foreach (System.Net.HttpStatusCode code in
-                 Enum.GetValues<System.Net.HttpStatusCode>())
-        {
-            if (ex.Message == ApiErrorHelper.GetErrorMessage(code))
-            {
-                return ex.Message;
-            }
-        }
-
-        return "Unable to load vehicle details. Please try again later.";
-    }
-
+    
     private void ShowValidationError(string error)
     {
         message = error;
         messageClass = "alert alert-danger";
     }
 
-    private void HandleBooking()
+    private async Task HandleBooking()
     {
         ResetEstimate();
 
@@ -212,9 +209,28 @@ else if (car != null)
 
         estimatedPrice = rentalDays * car.PricePerDay;
 
-        message =
-            "Reservation details validated. Booking is not connected yet.";
+        isSaving = true;
 
-        messageClass = "alert alert-info";
+        try
+        {
+        ClaimsPrincipal user = (await AuthState).User;
+        reservation.CustomerId = user.GetUserId();
+
+        createdReservation = await ReservationService.CreateAsync(reservation);
+
+        message = $"Reservation #{createdReservation.Id} created. " +
+        $"Total: {createdReservation.TotalPrice} DKK. " +
+        $"Status: {createdReservation.Status} (an employee will approve it).";
+        messageClass = "alert alert-success";
+        }
+        catch (Exception ex)
+        {
+        ShowValidationError(ex.Message);
+        }
+        finally
+        {
+        isSaving = false;
+        }
     }
 }
+
