@@ -1,14 +1,10 @@
-@using Microsoft.AspNetCore.Authorization
-@attribute [Authorize(Roles = "EMPLOYEE")]
-
 @page "/employee/vehicles"
 
-@using DriVIABlazor.Models
+@using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
-@using Microsoft.AspNetCore.Components.Authorization
 
-@inject SimpleAuthService AuthService
-@inject CarApiService CarApiService
+@inject IVehicleService VehicleService
+@inject ILocationService LocationService
 
 <PageTitle>Employee Vehicle Management</PageTitle>
 
@@ -96,7 +92,7 @@
                     </thead>
 
                     <tbody>
-                        @foreach (Car car in cars)
+                        @foreach (VehicleDto car in cars)
                         {
                             <tr>
                                 <td>@car.Id</td>
@@ -171,35 +167,40 @@
                         <input type="number"
                                class="form-control"
                                min="1"
-                               step="0.01"
                                @bind="pricePerDay" />
                     </div>
 
                     <div class="form-group">
-                        <label>Location ID</label>
-                        <input type="number"
-                               class="form-control"
-                               min="1"
-                               @bind="locationId" />
+                        <label>Location</label>
+                        <select class="form-control" @bind="locationId">
+                            <option value="0">Select location</option>
+                            @foreach (LocationDto location in locations)
+                            {
+                                <option value="@location.Id">@location.Name</option>
+                            }
+                        </select>
                     </div>
 
                     <div class="form-group">
                         <label>Gearbox</label>
                         <select class="form-control" @bind="gearbox">
                             <option value="">Select gearbox</option>
-                            <option value="MANUAL">Manual</option>
-                            <option value="AUTOMATIC">Automatic</option>
+                            <option value="Manual">Manual</option>
+                            <option value="Automatic">Automatic</option>
                         </select>
                     </div>
 
-                    <div class="form-group">
-                        <label>Status</label>
-                        <select class="form-control" @bind="status">
-                            <option value="">Select status</option>
-                            <option value="AVAILABLE">Available</option>
-                            <option value="UNAVAILABLE">Unavailable</option>
-                        </select>
-                    </div>
+                    @if (isEditing)
+                    {
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select class="form-control" @bind="status">
+                                <option value="AVAILABLE">Available</option>
+                                <option value="RENTED">Rented</option>
+                                <option value="UNAVAILABLE">Unavailable</option>
+                            </select>
+                        </div>
+                    }
 
                     <div class="form-group">
                         <label>Horsepower</label>
@@ -292,16 +293,16 @@
                 </div>
             </div>
         }
-
-        <p class="api-note">
-            Vehicle Add, Edit and Delete require the
-            Tier 2 Vehicle Management REST API.
-        </p>
     }
 </div>
 
 @code {
-    private List<Car> cars = new();
+    // The logged-in user, so we can check the role
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private List<VehicleDto> cars = new();
+    private List<LocationDto> locations = new();
 
     private bool isEmployee;
     private bool isLoading = true;
@@ -316,7 +317,7 @@
     private bool isEditing = false;
     private bool formValid = false;
 
-    private long selectedCarId;
+    private int selectedCarId;
 
     private string registrationNo = "";
     private string model = "";
@@ -325,10 +326,11 @@
     private int locationId;
     private string gearbox = "";
     private string status = "";
+    private string originalStatus = "";
     private int horsepower;
     private DateOnly productionDate = DateOnly.FromDateTime(DateTime.Today);
 
-    private Car? carToDelete;
+    private VehicleDto? carToDelete;
 
     private int AvailableCount
     {
@@ -336,7 +338,7 @@
         {
             int count = 0;
 
-            foreach (Car car in cars)
+            foreach (VehicleDto car in cars)
             {
                 if (car.Status == "AVAILABLE")
                 {
@@ -355,37 +357,14 @@
             return cars.Count - AvailableCount;
         }
     }
-
-    private string GetFriendlyError(Exception ex, string fallback)
-    {
-        if (ex.Message ==
-            "Unable to connect to the service. Please try again later." ||
-            ex.Message ==
-            "The request timed out. Please try again.")
-        {
-            return ex.Message;
-        }
-
-        foreach (System.Net.HttpStatusCode code in
-                 Enum.GetValues<System.Net.HttpStatusCode>())
-        {
-            if (ex.Message == ApiErrorHelper.GetErrorMessage(code))
-            {
-                return ex.Message;
-            }
-        }
-
-        return fallback;
-    }
-
+    
     protected override async Task OnInitializedAsync()
     {
-        AuthenticationState authState =
-            await AuthService.GetAuthenticationStateAsync();
+        ClaimsPrincipal user = (await AuthState).User;
 
         isEmployee =
-            authState.User.Identity?.IsAuthenticated == true &&
-            authState.User.IsInRole("EMPLOYEE");
+            user.Identity?.IsAuthenticated == true &&
+            user.IsInRole("EMPLOYEE");
 
         if (!isEmployee)
         {
@@ -395,13 +374,12 @@
 
         try
         {
-            cars = await CarApiService.GetAllCarsAsync();
+            locations = await LocationService.GetAllAsync();
+            cars = await VehicleService.GetAllAsync();
         }
         catch (Exception ex)
         {
-            errorMessage = GetFriendlyError(
-                ex,
-                "Unable to load vehicles. Please try again later.");
+            errorMessage = ex.Message;
         }
         finally
         {
@@ -423,6 +401,7 @@
         locationId = 0;
         gearbox = "";
         status = "AVAILABLE";
+        originalStatus = "AVAILABLE";
         horsepower = 0;
         productionDate = DateOnly.FromDateTime(DateTime.Today);
 
@@ -431,7 +410,7 @@
         actionMessage = "";
     }
 
-    private void OpenEditForm(Car car)
+    private void OpenEditForm(VehicleDto car)
     {
         showForm = true;
         isEditing = true;
@@ -445,6 +424,7 @@
         locationId = car.LocationId;
         gearbox = car.Gearbox;
         status = car.Status;
+        originalStatus = car.Status;
         horsepower = car.Horsepower;
         productionDate = car.ProductionDate;
 
@@ -491,7 +471,7 @@
 
         if (locationId <= 0)
         {
-            validationMessage = "Please enter a valid location ID.";
+            validationMessage = "Please select a location.";
             return;
         }
 
@@ -541,57 +521,59 @@
 
         try
         {
-            Car car = new Car
-            {
-                Id = selectedCarId,
-                RegistrationNo = registrationNo,
-                Model = model,
-                Category = category,
-                PricePerDay = pricePerDay,
-                LocationId = locationId,
-                Gearbox = gearbox,
-                Status = status,
-                Horsepower = horsepower,
-                ProductionDate = productionDate
-            };
-
-            bool success;
-
             if (isEditing)
             {
-                success = await CarApiService.UpdateCarAsync(car);
+                UpdateVehicleDto dto = new()
+                {
+                    RegistrationNo = registrationNo,
+                    Model = model,
+                    Category = category,
+                    PricePerDay = pricePerDay,
+                    LocationId = locationId,
+                    Gearbox = gearbox,
+                    Horsepower = horsepower,
+                    ProductionDate = productionDate
+                };
+
+                await VehicleService.UpdateAsync(selectedCarId, dto);
+
+                // Tier 2 changes the status with its own endpoint: PUT /api/vehicles/{id}/status
+                if (status != originalStatus)
+                {
+                    await VehicleService.UpdateStatusAsync(selectedCarId, status);
+                }
             }
             else
             {
-                success = await CarApiService.AddCarAsync(car);
+                CreateVehicleDto dto = new()
+                {
+                    RegistrationNo = registrationNo,
+                    Model = model,
+                    Category = category,
+                    PricePerDay = pricePerDay,
+                    LocationId = locationId,
+                    Gearbox = gearbox,
+                    Horsepower = horsepower,
+                    ProductionDate = productionDate
+                };
+
+                await VehicleService.AddAsync(dto);
             }
 
-            if (success)
-            {
-                showForm = false;
-                formValid = false;
+            showForm = false;
+            formValid = false;
 
-                actionMessage = isEditing
-                    ? "Vehicle updated successfully."
-                    : "Vehicle added successfully.";
+            actionMessage = isEditing
+                ? "Vehicle updated successfully."
+                : "Vehicle added successfully.";
 
-                actionMessageClass = "success-message";
+            actionMessageClass = "success-message";
 
-                await ReloadVehiclesAsync();
-            }
-            else
-            {
-                actionMessage =
-                    "Unable to save the vehicle. Please try again.";
-
-                actionMessageClass = "error-message";
-            }
+            await ReloadVehiclesAsync();
         }
         catch (Exception ex)
         {
-            actionMessage = GetFriendlyError(
-                ex,
-                "Unable to save the vehicle. Please try again later.");
+            actionMessage = ex.Message;
 
             actionMessageClass = "error-message";
         }
@@ -613,37 +595,23 @@
 
         try
         {
-            bool success =
-                await CarApiService.DeleteCarAsync(carToDelete.Id);
+            await VehicleService.RemoveAsync(carToDelete.Id);
 
-            if (success)
-            {
-                carToDelete = null;
+            carToDelete = null;
 
-                actionMessage = "Vehicle deleted successfully.";
-                actionMessageClass = "success-message";
+            actionMessage = "Vehicle deleted successfully.";
+            actionMessageClass = "success-message";
 
-                await ReloadVehiclesAsync();
+            await ReloadVehiclesAsync();
             }
-            else
+            catch (Exception ex)
             {
-                actionMessage =
-                    "Unable to delete the vehicle. Please try again.";
-
+                actionMessage = ex.Message;
                 actionMessageClass = "error-message";
             }
-        }
-        catch (Exception ex)
-        {
-            actionMessage = GetFriendlyError(
-                ex,
-                "Unable to delete the vehicle. Please try again later.");
-
-            actionMessageClass = "error-message";
-        }
-        finally
-        {
-            isSaving = false;
+            finally
+            {
+                isSaving = false;
         }
     }
 
@@ -651,18 +619,16 @@
     {
         try
         {
-            cars = await CarApiService.GetAllCarsAsync();
+            cars = await VehicleService.GetAllAsync();
             errorMessage = "";
         }
         catch (Exception ex)
         {
-            errorMessage = GetFriendlyError(
-                ex,
-                "Unable to refresh the vehicle list. Please try again later.");
+            errorMessage = ex.Message;
         }
     }
 
-    private void OpenDeleteConfirmation(Car car)
+    private void OpenDeleteConfirmation(VehicleDto car)
     {
         carToDelete = car;
         showForm = false;
