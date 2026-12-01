@@ -1,0 +1,68 @@
+﻿using System.Net.Http.Json;
+using DriVIABlazor.Dtos;
+
+namespace DriVIABlazor.Services;
+
+public class HttpVehicleService : IVehicleService
+{
+    private readonly HttpClient client;
+
+    public HttpVehicleService(HttpClient client)
+    {
+        this.client = client;
+    }
+
+    public async Task<List<VehicleDto>> GetAllAsync()
+    {
+        using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
+            () => client.GetAsync("api/vehicles"));
+        return await response.Content.ReadFromJsonAsync<List<VehicleDto>>() ?? new();
+    }
+
+    public async Task<VehicleDto> GetByIdAsync(int id)
+    {
+        using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
+            () => client.GetAsync($"api/vehicles/{id}"));
+        return (await response.Content.ReadFromJsonAsync<VehicleDto>())!;
+    }
+
+    public async Task<List<VehicleDto>> GetAvailableAsync(int locationId, DateTime pickupDate, DateTime returnDate)
+    {
+        string url = $"api/vehicles/available?locationId={locationId}" +
+                     $"&pickupDate={pickupDate:yyyy-MM-ddTHH:mm}" +
+                     $"&returnDate={returnDate:yyyy-MM-ddTHH:mm}";
+
+        using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
+            () => client.GetAsync(url));
+        return await response.Content.ReadFromJsonAsync<List<VehicleDto>>() ?? new();
+    }
+
+    public async Task<VehicleDto> AddAsync(CreateVehicleDto dto)
+    {
+        using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
+            () => client.PostAsJsonAsync("api/vehicles", dto));
+        return (await response.Content.ReadFromJsonAsync<VehicleDto>())!;
+    }
+
+    public async Task<VehicleDto> UpdateAsync(int id, UpdateVehicleDto dto)
+    {
+        using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
+            () => client.PutAsJsonAsync($"api/vehicles/{id}", dto));
+        return (await response.Content.ReadFromJsonAsync<VehicleDto>())!;
+    }
+
+    public async Task<VehicleDto> UpdateStatusAsync(int id, string status)
+    {
+        UpdateVehicleStatusDto dto = new() { Status = status };
+
+        using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
+            () => client.PutAsJsonAsync($"api/vehicles/{id}/status", dto));
+        return (await response.Content.ReadFromJsonAsync<VehicleDto>())!;
+    }
+    
+    public async Task RemoveAsync(int id)
+    {
+        using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
+            () => client.DeleteAsync($"api/vehicles/{id}"));
+    }
+}
