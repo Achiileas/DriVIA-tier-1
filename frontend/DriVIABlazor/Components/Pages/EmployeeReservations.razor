@@ -1,0 +1,248 @@
+﻿@page "/employee/reservations"
+
+@using DriVIABlazor.Dtos
+@using DriVIABlazor.Services
+
+@inject IReservationService ReservationService
+
+<PageTitle>Reservations - DriVIA Employee</PageTitle>
+
+<h1>Reservations</h1>
+<p>Approve new reservations and register when a car is picked up and returned.</p>
+
+@if (!isEmployee)
+{
+    <div class="alert alert-warning">
+        You must <a href="/login">log in as an employee</a> to manage reservations.
+    </div>
+}
+else
+{
+    <div class="mb-3" style="max-width: 300px">
+        <label class="form-label">Show</label>
+        <select class="form-select" @bind="statusFilter">
+            <option value="">All reservations</option>
+            <option value="PENDING">Pending (waiting for approval)</option>
+            <option value="APPROVED">Approved (waiting for pickup)</option>
+            <option value="ACTIVE">Active (car is out)</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="CANCELLED">Cancelled</option>
+        </select>
+    </div>
+
+    @if (actionMessage != "")
+    {
+        <div class="alert @(actionFailed ? "alert-danger" : "alert-success")">
+            @actionMessage
+        </div>
+    }
+
+    @if (isLoading)
+    {
+        <p>Loading reservations...</p>
+    }
+    else if (errorMessage != "")
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+    else if (FilteredReservations.Count == 0)
+    {
+        <p>No reservations found.</p>
+    }
+    else
+    {
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Customer</th>
+                    <th>Vehicle</th>
+                    <th>Location</th>
+                    <th>Pickup</th>
+                    <th>Return</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Next step</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (ReservationDto reservation in FilteredReservations)
+                {
+                    <tr>
+                        <td>@reservation.Id</td>
+                        <td>@reservation.CustomerId</td>
+                        <td>@reservation.VehicleModel</td>
+                        <td>@reservation.LocationName</td>
+                        <td>@reservation.PickupDate.ToString("dd MMM yyyy HH:mm")</td>
+                        <td>@reservation.ReturnDate.ToString("dd MMM yyyy HH:mm")</td>
+                        <td>@reservation.TotalPrice DKK</td>
+                        <td><span class="badge bg-secondary">@reservation.Status</span></td>
+                        <td>
+                            @if (reservation.Status == "PENDING")
+                            {
+                                <button class="btn btn-sm btn-success"
+                                        disabled="@isSaving"
+                                        @onclick="() => ApproveAsync(reservation.Id)">
+                                    Approve
+                                </button>
+                            }
+                            else if (reservation.Status == "APPROVED")
+                            {
+                                <button class="btn btn-sm btn-primary"
+                                        disabled="@isSaving"
+                                        @onclick="() => PickupAsync(reservation.Id)">
+                                    Picked up
+                                </button>
+                            }
+                            else if (reservation.Status == "ACTIVE")
+                            {
+                                <button class="btn btn-sm btn-dark"
+                                        disabled="@isSaving"
+                                        @onclick="() => ReturnAsync(reservation.Id)">
+                                    Returned
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    // The logged-in user, so we can check the role
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+    private List<ReservationDto> reservations = new();
+    private string statusFilter = "";
+
+    private bool isEmployee;
+    private bool isLoading = true;
+    private bool isSaving;
+
+    private string errorMessage = "";
+    private string actionMessage = "";
+    private bool actionFailed;
+    
+    private List<ReservationDto> FilteredReservations =>
+        reservations.Where(r => statusFilter == "" || r.Status == statusFilter).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClaimsPrincipal user = (await AuthState).User;
+
+        isEmployee =
+            user.Identity?.IsAuthenticated == true &&
+            user.IsInRole("EMPLOYEE");
+
+        if (!isEmployee)
+        {
+            isLoading = false;
+            return;
+        }
+
+        await LoadReservationsAsync();
+        isLoading = false;
+    }
+
+    private async Task LoadReservationsAsync()
+    {
+        try
+        {
+            reservations = await ReservationService.GetAllAsync();
+            errorMessage = "";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private async Task ApproveAsync(int id)
+    {
+        isSaving = true;
+        actionMessage = "";
+
+        try
+        {
+            await ReservationService.ApproveAsync(id);
+            ShowSuccess($"Reservation #{id} approved.");
+            await LoadReservationsAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task PickupAsync(int id)
+    {
+        isSaving = true;
+        actionMessage = "";
+
+        try
+        {
+            await ReservationService.PickupAsync(id);
+            ShowSuccess($"Reservation #{id}: car picked up.");
+            await LoadReservationsAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    //Here is the small explanation regarding this method:
+    
+    // Approve, pickup and return follow the same three steps:
+    // 1. call the matching Tier 2 endpoint (PUT /api/employee/reservations/{id}/approve, /pickup or /return)
+    // 2. show a success or error message
+    // 3. reload the list, so the table shows the new status from the database
+    // Status flow: PENDING -> APPROVED -> ACTIVE -> COMPLETED
+    private async Task ReturnAsync(int id)
+    {
+        isSaving = true;
+        actionMessage = "";
+
+        try
+        {
+            await ReservationService.ReturnAsync(id);
+            ShowSuccess($"Reservation #{id}: car returned.");
+            await LoadReservationsAsync();
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void ShowSuccess(string message)
+    {
+        actionFailed = false;
+        actionMessage = message;
+    }
+
+    private void ShowError(string message)
+    {
+        actionFailed = true;
+        actionMessage = message;
+    }
+}
