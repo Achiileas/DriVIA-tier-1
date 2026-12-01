@@ -1,14 +1,9 @@
-@using Microsoft.AspNetCore.Authorization
-@attribute [Authorize(Roles = "CUSTOMER")]
-
 @page "/my-reservations"
 
-
-@using Microsoft.AspNetCore.Components.Authorization
-@using DriVIABlazor.Models
+@using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
 
-@inject SimpleAuthService AuthService
+@inject IReservationService ReservationService
 
 <PageTitle>My Reservations - DriVIA</PageTitle>
 
@@ -23,7 +18,7 @@
     {
         <div class="loading-container">
             <div class="spinner-border text-primary" role="status"></div>
-            <p>Checking authentication...</p>
+            <p>Loading reservations...</p>
         </div>
     }
     else if (!string.IsNullOrWhiteSpace(errorMessage))
@@ -61,15 +56,19 @@
                     Browse Cars
                 </a>
             </div>
+            
+            @if (actionMessage != "")
+            {
+                <p class="@actionMessageClass">@actionMessage</p>
+            }
 
             @if (reservations.Count == 0)
             {
                 <div class="empty-state">
                     <div class="empty-icon">🚗</div>
-                    <h5>Reservation Information Unavailable</h5>
+                    <h5>No reservations yet</h5>
                     <p>
-                        Your reservations cannot be displayed at the moment.
-                        Reservation management is not connected yet.
+                        Find a car and book it to see it here.
                     </p>
 
                     <a href="/cars" class="browse-button">
@@ -95,14 +94,14 @@
                         </thead>
 
                         <tbody>
-                            @foreach (Reservation reservation in reservations)
+                            @foreach (ReservationDto reservation in reservations)
                             {
                                 <tr>
                                     <td>@reservation.Id</td>
                                     <td>@reservation.VehicleModel</td>
                                     <td>@reservation.LocationName</td>
-                                    <td>@reservation.PickupDate.ToString("dd MMM yyyy")</td>
-                                    <td>@reservation.ReturnDate.ToString("dd MMM yyyy")</td>
+                                    <td>@reservation.PickupDate.ToString("dd MMM yyyy HH:mm")</td>
+                                    <td>@reservation.ReturnDate.ToString("dd MMM yyyy HH:mm")</td>
                                     <td>
                                         <span class="status-badge">
                                             @reservation.Status
@@ -114,11 +113,13 @@
                                         {
                                             <div class="action-buttons">
                                                 <button class="edit-button"
+                                                        disabled="@isSaving"
                                                         @onclick="() => OpenEditForm(reservation)">
                                                     Edit
                                                 </button>
 
                                                 <button class="cancel-button"
+                                                        disabled="@isSaving"
                                                         @onclick="() => OpenCancelConfirmation(reservation)">
                                                     Cancel
                                                 </button>
@@ -148,50 +149,45 @@
                                    disabled />
                         </div>
 
-                        <div class="date-fields">
+                            <div class="date-fields">
                             <div class="form-group">
-                                <label>Pickup Date</label>
-                                <input type="date"
+                                <label>Pickup</label>
+                                <input type="datetime-local"
                                        class="form-control"
-                                       min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                       min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")"
                                        @bind="editPickupDate"
                                        @bind:after="ResetValidation" />
                             </div>
 
                             <div class="form-group">
-                                <label>Return Date</label>
-                                <input type="date"
+                                <label>Return</label>
+                                <input type="datetime-local"
                                        class="form-control"
-                                       min="@editPickupDate.ToString("yyyy-MM-dd")"
+                                       min="@editPickupDate.ToString("yyyy-MM-ddTHH:mm")"
                                        @bind="editReturnDate"
                                        @bind:after="ResetValidation" />
                             </div>
                         </div>
+
+                        <p class="api-note">
+                            After a change the reservation goes back to PENDING
+                            until an employee approves it again.
+                        </p>
 
                         @if (editError != "")
                         {
                             <p class="error-message">@editError</p>
                         }
 
-                        @if (datesValid)
-                        {
-                            <p class="success-message">
-                                Dates are valid. Saving will be available
-                                when the reservation API is connected.
-                            </p>
-                        }
-
                         <div class="form-actions">
-                            <button class="check-button"
-                                    @onclick="ValidateChanges">
-                                Check Changes
-                            </button>
-
-                            <button class="save-button" disabled>
-                                Save Changes
+                            <button class="save-button"
+                                    disabled="@isSaving"
+                                    @onclick="SaveChangesAsync">
+                                @(isSaving ? "Saving..." : "Save Changes")
                             </button>
 
                             <button class="back-button"
+                                    disabled="@isSaving"
                                     @onclick="CloseEditForm">
                                 Close
                             </button>
@@ -219,55 +215,56 @@
 
                             <p>
                                 <strong>Pickup:</strong>
-                                @reservationToCancel.PickupDate.ToString("dd MMM yyyy")
+                                @reservationToCancel.PickupDate.ToString("dd MMM yyyy HH:mm")
                             </p>
-
+                            
                             <p>
                                 <strong>Return:</strong>
-                                @reservationToCancel.ReturnDate.ToString("dd MMM yyyy")
+                                @reservationToCancel.ReturnDate.ToString("dd MMM yyyy HH:mm")
                             </p>
                         </div>
 
                         <div class="form-actions">
-                            <button class="confirm-cancel-button" disabled>
-                                Confirm Cancellation
+                            <button class="confirm-cancel-button"
+                                    disabled="@isSaving"
+                                    @onclick="CancelReservationAsync">
+                                @(isSaving ? "Cancelling..." : "Confirm Cancellation")
                             </button>
 
                             <button class="back-button"
+                                    disabled="@isSaving"
                                     @onclick="CloseCancelConfirmation">
                                 Go Back
                             </button>
                         </div>
-
-                        <p class="api-note">
-                            Cancellation will be available when
-                            the reservation API is connected.
-                        </p>
                     </div>
                 }
-
-                <p class="api-note">
-                    Saving changes and cancelling reservations
-                    require the reservation API.
-                </p>
             }
         </div>
     }
 </div>
 
 @code {
+    // The logged-in user, so we can check the role and read the customer id
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
     private bool loading = true;
     private bool isCustomer;
+    private int customerId;
+    private bool isSaving;
 
     private string errorMessage = "";
+    private string actionMessage = "";
+    private string actionMessageClass = "";
 
-    private List<Reservation> reservations = new();
+    private List<ReservationDto> reservations = new();
 
-    private Reservation? editingReservation;
-    private Reservation? reservationToCancel;
+    private ReservationDto? editingReservation;
+    private ReservationDto? reservationToCancel;
 
-    private DateOnly editPickupDate;
-    private DateOnly editReturnDate;
+    private DateTime editPickupDate;
+    private DateTime editReturnDate;
 
     private string editError = "";
     private bool datesValid = false;
@@ -279,18 +276,20 @@
 
         try
         {
-            AuthenticationState authState =
-                await AuthService.GetAuthenticationStateAsync();
-
-            var user = authState.User;
+            ClaimsPrincipal user = (await AuthState).User;
 
             isCustomer = user.Identity?.IsAuthenticated == true
                          && user.IsInRole("CUSTOMER");
+
+            if (isCustomer)
+            {
+                customerId = user.GetUserId();
+                reservations = await ReservationService.GetForCustomerAsync(customerId);
+            }
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            errorMessage =
-                "Unable to verify your login. Please try again later.";
+            errorMessage = e.Message;
         }
         finally
         {
@@ -298,7 +297,7 @@
         }
     }
 
-    private bool CanManage(Reservation reservation)
+    private bool CanManage(ReservationDto reservation)
     {
         return reservation.Status == "PENDING"
                || reservation.Status == "APPROVED";
@@ -310,10 +309,12 @@
         datesValid = false;
     }
 
-    private void OpenEditForm(Reservation reservation)
+    private void OpenEditForm(ReservationDto reservation)
     {
         editingReservation = reservation;
         reservationToCancel = null;
+        
+        actionMessage = "";
 
         editPickupDate = reservation.PickupDate;
         editReturnDate = reservation.ReturnDate;
@@ -343,9 +344,9 @@
             return;
         }
 
-        if (editPickupDate < DateOnly.FromDateTime(DateTime.Today))
+        if (editPickupDate <= DateTime.Now)
         {
-            editError = "Pickup date cannot be in the past.";
+            editError = "Pickup must be in the future.";
             return;
         }
 
@@ -358,15 +359,98 @@
         datesValid = true;
     }
 
-    private void OpenCancelConfirmation(Reservation reservation)
+    private void OpenCancelConfirmation(ReservationDto reservation)
     {
         reservationToCancel = reservation;
         editingReservation = null;
+        actionMessage = "";
         ResetValidation();
     }
 
     private void CloseCancelConfirmation()
     {
         reservationToCancel = null;
+    }
+    
+    private async Task LoadReservationsAsync()
+    {
+        try
+        {
+            reservations = await ReservationService.GetForCustomerAsync(customerId);
+        }
+        catch (Exception e)
+        {
+            errorMessage = e.Message;
+        }
+    }
+
+    private async Task SaveChangesAsync()
+    {
+        ValidateChanges();
+
+        if (!datesValid || editingReservation == null)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            UpdateReservationDto dto = new()
+            {
+                VehicleId = editingReservation.VehicleId,
+                PickupDate = editPickupDate,
+                ReturnDate = editReturnDate
+            };
+
+            ReservationDto updated = await ReservationService.UpdateAsync(editingReservation.Id, dto);
+
+            editingReservation = null;
+            ShowSuccess($"Reservation #{updated.Id} updated. New total: {updated.TotalPrice} DKK.");
+            await LoadReservationsAsync();
+        }
+        catch (Exception e)
+        {
+            editError = e.Message;
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task CancelReservationAsync()
+    {
+        if (reservationToCancel == null)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            await ReservationService.CancelAsync(reservationToCancel.Id);
+
+            ShowSuccess($"Reservation #{reservationToCancel.Id} cancelled.");
+            reservationToCancel = null;
+            await LoadReservationsAsync();
+        }
+        catch (Exception e)
+        {
+            actionMessage = e.Message;
+            actionMessageClass = "error-message";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void ShowSuccess(string message)
+    {
+        actionMessage = message;
+        actionMessageClass = "success-message";
     }
 }
