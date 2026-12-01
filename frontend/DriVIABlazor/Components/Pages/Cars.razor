@@ -1,13 +1,26 @@
 @page "/cars"
 @rendermode InteractiveServer
 
-@using DriVIABlazor.Models
+@using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
-@inject CarApiService CarApiService
+@inject IVehicleService VehicleService
+@inject ILocationService LocationService
 
 <h3>Browse Cars</h3>
 
-<p>Search for cars at DriVIA Car Rental</p>
+@if (IsDateSearch)
+{
+    <div class="alert alert-info">
+        Showing cars available in <strong>@LocationName(LocationId)</strong>
+        from <strong>@(Pickup!.Value.ToString("dd MMM yyyy HH:mm"))</strong>
+        to <strong>@(ReturnDate!.Value.ToString("dd MMM yyyy HH:mm"))</strong>.
+        <a href="/">Change search</a>
+    </div>
+}
+else
+{
+    <p>All cars at DriVIA Car Rental. <a href="/">Search by location and dates</a> to see what is free.</p>
+}
 
 <div class="mb-3">
     <label class="form-label">Model</label>
@@ -38,11 +51,11 @@
 
 <div class="mb-3">
     <label class="form-label">Location</label>
-    <select class="form-control" @bind="selectedLocation">
-        <option value="">All Locations</option>
-        @foreach (var location in cars.Select(c => c.Location).Distinct())
+    <select class="form-control" @bind="selectedLocationId">
+        <option value="0">All Locations</option>
+        @foreach (LocationDto location in locations)
         {
-            <option value="@location">@location</option>
+            <option value="@location.Id">@location.Name</option>
         }
     </select>
 </div>
@@ -91,6 +104,7 @@ else
                 <th>Price (DKK/day)</th>
                 <th>Location</th>
                 <th>Gearbox</th>
+				<th></th>
             </tr>
         </thead>
         <tbody>
@@ -100,9 +114,19 @@ else
                     <td>@car.Id</td>
                     <td>@car.Model</td>
                     <td>@car.Category</td>
-                    <td>@car.Price</td>
-                    <td>@car.Location</td>
+                    <td>@car.PricePerDay</td>
+                    <td>@car.LocationName</td>
                     <td>@car.Gearbox</td>
+                    <td>
+                        @if (car.Status == "AVAILABLE")
+                        {
+                            <a class="btn btn-primary btn-sm" href="@BookingUrl(car)">Book</a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Not available</span>
+                        }
+                    </td>
                 </tr>
             }
         </tbody>
@@ -110,28 +134,48 @@ else
 }
 
 @code {
-    private List<Car> cars = new();
-    private List<Car> filteredCars = new();
+    [SupplyParameterFromQuery] public int LocationId { get; set; }
+    [SupplyParameterFromQuery] public DateTime? Pickup { get; set; }
+    [SupplyParameterFromQuery] public DateTime? ReturnDate { get; set; }
+
+    private List<VehicleDto> cars = new();
+    private List<VehicleDto> filteredCars = new();
+    private List<LocationDto> locations = new();
+
+    private bool IsDateSearch => LocationId > 0 && Pickup.HasValue && ReturnDate.HasValue;
 
     private string searchModel = "";
     private string selectedCategory = "";
     private decimal? maximumPrice;
-    private string selectedLocation = "";
+    private int selectedLocationId;
     private string selectedGearbox = "";
 
     private bool loading = true;
     private string? errorMessage;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        loading = true;
+        errorMessage = null;
+
         try
         {
-            cars = await CarApiService.GetAllCarsAsync();
+            locations = await LocationService.GetAllAsync();
+
+            if (IsDateSearch)
+            {
+                cars = await VehicleService.GetAvailableAsync(LocationId, Pickup!.Value, ReturnDate!.Value);
+            }
+            else
+            {
+                cars = await VehicleService.GetAllAsync();
+            }
+
             filteredCars = cars.ToList();
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            errorMessage = "Could not load cars from the backend.";
+            errorMessage = e.Message;
         }
         finally
         {
@@ -150,10 +194,10 @@ else
              car.Category == selectedCategory) &&
 
             (!maximumPrice.HasValue ||
-             car.Price <= maximumPrice.Value) &&
+             car.PricePerDay <= maximumPrice.Value) &&
 
-            (selectedLocation == "" ||
-             car.Location == selectedLocation) &&
+            (selectedLocationId == 0 ||
+             car.LocationId == selectedLocationId) &&
 
             (selectedGearbox == "" ||
              car.Gearbox == selectedGearbox)
@@ -165,9 +209,26 @@ else
         searchModel = "";
         selectedCategory = "";
         maximumPrice = null;
-        selectedLocation = "";
+        selectedLocationId = 0;
         selectedGearbox = "";
 
         filteredCars = cars.ToList();
+    }
+
+    private string LocationName(int id)
+    {
+        return locations.FirstOrDefault(l => l.Id == id)?.Name ?? "";
+    }
+
+    private string BookingUrl(VehicleDto car)
+    {
+        string url = $"/book-car/{car.Id}";
+
+        if (IsDateSearch)
+        {
+            url += $"?pickup={Pickup:yyyy-MM-ddTHH:mm}&returnDate={ReturnDate:yyyy-MM-ddTHH:mm}";
+        }
+
+        return url;
     }
 }

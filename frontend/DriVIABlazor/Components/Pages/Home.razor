@@ -1,10 +1,10 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 
-@using DriVIABlazor.Models
+@using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
 @inject NavigationManager Navigation
-@inject LocationApiService LocationApiService
+@inject ILocationService LocationService
 
 <PageTitle>DriVIA - Car Rental</PageTitle>
 
@@ -35,13 +35,13 @@
                 <label for="location">Pick-up location</label>
 
                 <select id="location"
-                        @bind="location"
+                        @bind="locationId"
                         disabled="@loadingLocations">
-                    <option value="">Choose a location</option>
+                    <option value="0">Choose a location</option>
 
                     @foreach (var item in locations)
                     {
-                        <option value="@item.Name">
+                        <option value="@item.Id">
                             @item.Name
                         </option>
                     }
@@ -96,9 +96,8 @@
 </div>
 
 @code {
-    private List<Location> locations = new();
-
-    private string location = "";
+    private List<LocationDto> locations = new();
+    private int locationId;
 
     private DateTime pickupDate = DateTime.Today;
     private TimeOnly pickupTime = new(10, 0);
@@ -113,11 +112,11 @@
     {
         try
         {
-            locations = await LocationApiService.GetAllLocationsAsync();
+            locations = await LocationService.GetAllAsync();
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            errorMessage = "Could not load rental locations.";
+            errorMessage = e.Message;
         }
         finally
         {
@@ -129,7 +128,7 @@
     {
         errorMessage = "";
 
-        if (string.IsNullOrWhiteSpace(location))
+        if (locationId == 0)
         {
             errorMessage = "Please select a pick-up location.";
             return;
@@ -144,11 +143,11 @@
         if (pickup <= DateTime.Now ||
             dropoff <= pickup)
         {
-            errorMessage = "Invalid selected date.";
+            errorMessage = "Pick-up must be in the future, and return must be after pick-up.";
             return;
         }
 
-        string url = $"/cars?location={Uri.EscapeDataString(location)}" +
+                     string url = $"/cars?locationId={locationId}" +
                      $"&pickup={pickup:yyyy-MM-ddTHH:mm}" +
                      $"&returnDate={dropoff:yyyy-MM-ddTHH:mm}";
 
