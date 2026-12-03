@@ -5,134 +5,361 @@
 @inject IVehicleService VehicleService
 @inject ILocationService LocationService
 
-<h3>Browse Cars</h3>
+<PageTitle>Browse Cars</PageTitle>
 
-@if (IsDateSearch)
-{
-    <div class="alert alert-info">
-        Showing cars available in <strong>@LocationName(LocationId)</strong>
-        from <strong>@(Pickup!.Value.ToString("dd MMM yyyy HH:mm"))</strong>
-        to <strong>@(ReturnDate!.Value.ToString("dd MMM yyyy HH:mm"))</strong>.
-        <a href="/">Change search</a>
+<div class="cars-page">
+
+    @* Page heading *@
+    <div class="cars-header">
+        <h1>Browse Cars</h1>
+        <p>Find a car that fits your journey.</p>
     </div>
-}
-else
-{
-    <p>All cars at DriVIA Car Rental. <a href="/">Search by location and dates</a> to see what is free.</p>
-}
 
-<div class="mb-3">
-    <label class="form-label">Model</label>
-    <input class="form-control"
-           placeholder="Enter car model"
-           @bind="searchModel" />
-</div>
+    @* Show the selected location and rental dates *@
+    @if (IsDateSearch)
+    {
+        <div class="search-info">
+            Showing cars available in
+            <strong>@LocationName(LocationId)</strong>
+            from
+            <strong>@(Pickup!.Value.ToString("dd MMM yyyy HH:mm"))</strong>
+            to
+            <strong>@(ReturnDate!.Value.ToString("dd MMM yyyy HH:mm"))</strong>.
+            <a href="/">Change search</a>
+        </div>
+    }
+    else
+    {
+        <div class="search-info">
+            All cars at DriVIA Car Rental.
+            <a href="/">Search by location and dates</a>
+            to see what is free.
+        </div>
+    }
 
-<div class="mb-3">
-    <label class="form-label">Category</label>
-    <select class="form-control" @bind="selectedCategory">
-        <option value="">All Categories</option>
-        @foreach (var category in cars.Select(c => c.Category).Distinct())
+    @* Search filters *@
+    <div class="search-panel">
+
+        <h2>Find your car</h2>
+
+        <div class="filter-grid">
+
+            <div class="filter-field">
+                <label for="car-model">Model</label>
+
+                <input id="car-model"
+                       class="filter-input"
+                       placeholder="Enter car model"
+                       @bind="searchModel" />
+            </div>
+
+            <div class="filter-field">
+                <label for="car-category">Category</label>
+
+                <select id="car-category"
+                        class="filter-input"
+                        @bind="selectedCategory">
+
+                    <option value="">All Categories</option>
+
+                    @foreach (var category in cars.Select(c => c.Category).Distinct())
+                    {
+                        <option value="@category">@category</option>
+                    }
+
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="maximum-price">
+                    Maximum Price (DKK/day)
+                </label>
+
+                <input id="maximum-price"
+                       type="number"
+                       class="filter-input"
+                       min="0"
+                       placeholder="Enter maximum price"
+                       @bind="maximumPrice" />
+            </div>
+
+            <div class="filter-field">
+                <label for="car-location">Location</label>
+
+                <select id="car-location"
+                        class="filter-input"
+                        @bind="selectedLocationId">
+
+                    <option value="0">All Locations</option>
+
+                    @foreach (LocationDto location in locations)
+                    {
+                        <option value="@location.Id">
+                            @location.Name
+                        </option>
+                    }
+
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <label for="car-gearbox">Gearbox</label>
+
+                <select id="car-gearbox"
+                        class="filter-input"
+                        @bind="selectedGearbox">
+
+                    <option value="">All Gearboxes</option>
+
+                    @foreach (var gearbox in cars.Select(c => c.Gearbox).Distinct())
+                    {
+                        <option value="@gearbox">@gearbox</option>
+                    }
+
+                </select>
+            </div>
+
+            @* Search and reset buttons *@
+            <div class="filter-actions">
+
+                <button class="search-button"
+                        @onclick="SearchCars">
+                    Search
+                </button>
+
+                <button class="clear-button"
+                        @onclick="ClearSearch">
+                    Clear
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    @* Show loading, errors or search results *@
+    @if (loading)
+    {
+        <div class="page-message">
+            <p>Loading cars...</p>
+        </div>
+    }
+    else if (errorMessage != null)
+    {
+        <div class="error-message" role="alert">
+            @errorMessage
+        </div>
+    }
+    else
+    {
+        <div class="results-heading">
+
+            <h2>Explore our fleet</h2>
+
+            <span class="results-count">
+                @filteredCars.Count cars found
+            </span>
+
+        </div>
+
+        @if (filteredCars.Count == 0)
         {
-            <option value="@category">@category</option>
+            <div class="page-message">
+                <h3>No cars found</h3>
+                <p>Try changing your search filters.</p>
+            </div>
         }
-    </select>
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Maximum Price (DKK/day)</label>
-    <input type="number"
-           class="form-control"
-           min="0"
-           placeholder="Enter maximum price"
-           @bind="maximumPrice" />
-</div>
-
-<div class="mb-3">
-    <label class="form-label">Location</label>
-    <select class="form-control" @bind="selectedLocationId">
-        <option value="0">All Locations</option>
-        @foreach (LocationDto location in locations)
+        else
         {
-            <option value="@location.Id">@location.Name</option>
+            <div class="cars-grid">
+
+                @foreach (var car in filteredCars)
+                {
+                    <div class="car-card">
+
+                        @* Temporary car icon until images are added *@
+                        <div class="car-visual">
+
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M5 17H3v-5l2-5h14l2 5v5h-2" />
+                                <path d="M5 17h14" />
+                                <path d="M3 12h18" />
+                                <path d="M5 17v2h2v-2" />
+                                <path d="M17 17v2h2v-2" />
+                                <path d="M6 14h2" />
+                                <path d="M16 14h2" />
+
+                            </svg>
+
+                        </div>
+
+                        <div class="car-content">
+
+                            @* Show the current availability *@
+                            @if (car.Status == "AVAILABLE")
+                            {
+                                <span class="car-status status-available">
+                                    Available
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="car-status status-unavailable">
+                                    Not available
+                                </span>
+                            }
+
+                            <h3>@car.Model</h3>
+
+                            <p class="car-category">
+                                @car.Category
+                            </p>
+
+                            @* Car specifications *@
+                            <div class="car-details">
+
+                                @* Production year *@
+                                <div class="car-detail">
+
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <rect x="3" y="5" width="18" height="16" rx="2" />
+                                        <path d="M16 3v4M8 3v4M3 10h18" />
+
+                                    </svg>
+
+                                    <span>@car.ProductionDate.Year</span>
+
+                                </div>
+
+                                @* Engine horsepower *@
+                                <div class="car-detail">
+
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <path d="M4 19a10 10 0 1 1 16 0" />
+                                        <path d="M12 13l4-4" />
+                                        <circle cx="12" cy="13" r="1" />
+
+                                    </svg>
+
+                                    <span>@car.Horsepower HP</span>
+
+                                </div>
+
+                                @* Rental location *@
+                                <div class="car-detail">
+
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z" />
+                                        <circle cx="12" cy="10" r="3" />
+
+                                    </svg>
+
+                                    <span>@car.LocationName</span>
+
+                                </div>
+
+                                @* Gearbox type *@
+                                <div class="car-detail">
+
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         aria-hidden="true">
+
+                                        <path d="M5 5v14" />
+                                        <path d="M12 5v14" />
+                                        <path d="M19 5v7" />
+                                        <path d="M5 12h14" />
+
+                                    </svg>
+
+                                    <span>@car.Gearbox</span>
+
+                                </div>
+
+                            </div>
+
+                            @* Daily price and booking button *@
+                            <div class="car-footer">
+
+                                <div class="car-price">
+
+                                    <span class="price-amount">
+                                        @car.PricePerDay DKK
+                                    </span>
+
+                                    <span class="price-period">
+                                        / day
+                                    </span>
+
+                                </div>
+
+                                @if (car.Status == "AVAILABLE")
+                                {
+                                    <a class="book-button"
+                                       href="@BookingUrl(car)">
+                                        Book Now
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="unavailable-button">
+                                        Not available
+                                    </span>
+                                }
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                }
+
+            </div>
         }
-    </select>
+    }
+
 </div>
-
-<div class="mb-3">
-    <label class="form-label">Gearbox</label>
-    <select class="form-control" @bind="selectedGearbox">
-        <option value="">All Gearboxes</option>
-        @foreach (var gearbox in cars.Select(c => c.Gearbox).Distinct())
-        {
-            <option value="@gearbox">@gearbox</option>
-        }
-    </select>
-</div>
-
-<div class="mb-3">
-    <button class="btn btn-primary" @onclick="SearchCars">
-        Search
-    </button>
-
-    <button class="btn btn-secondary" @onclick="ClearSearch">
-        Clear
-    </button>
-</div>
-
-@if (loading)
-{
-    <p>Loading cars...</p>
-}
-else if (errorMessage != null)
-{
-    <p class="text-danger">@errorMessage</p>
-}
-else if (filteredCars.Count == 0)
-{
-    <p>No cars found.</p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Model</th>
-                <th>Category</th>
-                <th>Price (DKK/day)</th>
-                <th>Location</th>
-                <th>Gearbox</th>
-				<th></th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var car in filteredCars)
-            {
-                <tr>
-                    <td>@car.Id</td>
-                    <td>@car.Model</td>
-                    <td>@car.Category</td>
-                    <td>@car.PricePerDay</td>
-                    <td>@car.LocationName</td>
-                    <td>@car.Gearbox</td>
-                    <td>
-                        @if (car.Status == "AVAILABLE")
-                        {
-                            <a class="btn btn-primary btn-sm" href="@BookingUrl(car)">Book</a>
-                        }
-                        else
-                        {
-                            <span class="text-muted">Not available</span>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
 
 @code {
+
     [SupplyParameterFromQuery] public int LocationId { get; set; }
     [SupplyParameterFromQuery] public DateTime? Pickup { get; set; }
     [SupplyParameterFromQuery] public DateTime? ReturnDate { get; set; }
@@ -141,7 +368,8 @@ else
     private List<VehicleDto> filteredCars = new();
     private List<LocationDto> locations = new();
 
-    private bool IsDateSearch => LocationId > 0 && Pickup.HasValue && ReturnDate.HasValue;
+    private bool IsDateSearch =>
+        LocationId > 0 && Pickup.HasValue && ReturnDate.HasValue;
 
     private string searchModel = "";
     private string selectedCategory = "";
@@ -152,6 +380,7 @@ else
     private bool loading = true;
     private string? errorMessage;
 
+    // Load cars and locations from Tier 2.
     protected override async Task OnParametersSetAsync()
     {
         loading = true;
@@ -163,7 +392,10 @@ else
 
             if (IsDateSearch)
             {
-                cars = await VehicleService.GetAvailableAsync(LocationId, Pickup!.Value, ReturnDate!.Value);
+                cars = await VehicleService.GetAvailableAsync(
+                    LocationId,
+                    Pickup!.Value,
+                    ReturnDate!.Value);
             }
             else
             {
@@ -182,6 +414,7 @@ else
         }
     }
 
+    // Filter cars using the selected search options.
     private void SearchCars()
     {
         filteredCars = cars.Where(car =>
@@ -203,6 +436,7 @@ else
         ).ToList();
     }
 
+    // Reset all filters and show the loaded cars.
     private void ClearSearch()
     {
         searchModel = "";
@@ -214,11 +448,13 @@ else
         filteredCars = cars.ToList();
     }
 
+    // Find the location name using its id.
     private string LocationName(int id)
     {
         return locations.FirstOrDefault(l => l.Id == id)?.Name ?? "";
     }
 
+    // Keep the selected rental dates when booking a car.
     private string BookingUrl(VehicleDto car)
     {
         string url = $"/book-car/{car.Id}";
