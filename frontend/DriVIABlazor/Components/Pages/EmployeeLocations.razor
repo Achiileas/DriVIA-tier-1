@@ -1,0 +1,455 @@
+
+@page "/employee/locations"
+
+@using DriVIABlazor.Dtos
+@using DriVIABlazor.Services
+
+@inject ILocationService LocationService
+
+<PageTitle>Employee Location Management</PageTitle>
+
+<div class="employee-locations-page">
+
+    @* Page title and description *@
+    <div class="page-header">
+        <h1>Employee Location Management</h1>
+        <p>View and manage DriVIA rental locations.</p>
+    </div>
+
+    @* Only employees can manage rental locations. *@
+    @if (!isEmployee)
+    {
+        <div class="access-message">
+            <h3>Employee Access Required</h3>
+            <p>You must log in as an employee to manage locations.</p>
+            <a href="/login" class="primary-button">Go to Login</a>
+        </div>
+    }
+    else
+    {
+        @* Show the total number of rental locations. *@
+        <div class="dashboard-cards">
+            <div class="dashboard-card">
+                <h3>Total Locations</h3>
+                <p>@locations.Count</p>
+            </div>
+        </div>
+
+        <div class="locations-heading">
+            <h2>Rental Locations</h2>
+
+            <button class="primary-button"
+                    disabled="@(isSaving || isLoading)"
+                    @onclick="OpenAddForm">
+                Add Location
+            </button>
+        </div>
+
+        @* Show feedback after adding, editing or deleting a location. *@
+        @if (actionMessage != "")
+        {
+            <p class="@actionMessageClass">@actionMessage</p>
+        }
+
+        @if (isLoading)
+        {
+            <p>Loading locations...</p>
+        }
+        else if (errorMessage != "")
+        {
+            <p class="error-message">@errorMessage</p>
+        }
+        else if (locations.Count == 0)
+        {
+            <div class="empty-message">
+                <p>No locations found.</p>
+            </div>
+        }
+        else
+        {
+            @* Display the locations received from Tier 2. *@
+            <div class="table-container">
+                <table class="location-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Address</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (LocationDto location in locations)
+                        {
+                            <tr>
+                                <td>@location.Id</td>
+                                <td>@location.Name</td>
+                                <td>@location.Address</td>
+
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="edit-button"
+                                                disabled="@isSaving"
+                                                @onclick="() => OpenEditForm(location)">
+                                            Edit
+                                        </button>
+
+                                        <button class="delete-button"
+                                                disabled="@isSaving"
+                                                @onclick="() => OpenDeleteConfirmation(location)">
+                                            Delete
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @* The same form is used for adding and editing locations. *@
+        @if (showForm)
+        {
+            <div class="location-form">
+
+                @if (isEditing)
+                {
+                    <h3>Edit Location #@selectedLocationId</h3>
+                }
+                else
+                {
+                    <h3>Add New Location</h3>
+                }
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="location-name">Location Name</label>
+                        <input id="location-name"
+                               class="form-control"
+                               disabled="@isSaving"
+                               @bind="name" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location-address">Address</label>
+                        <input id="location-address"
+                               class="form-control"
+                               disabled="@isSaving"
+                               @bind="address" />
+                    </div>
+
+                </div>
+
+                @* Let the employee know if any required details are missing. *@
+                @if (validationMessage != "")
+                {
+                    <p class="error-message">@validationMessage</p>
+                }
+
+                <div class="form-actions">
+                    <button class="save-button"
+                            disabled="@isSaving"
+                            @onclick="SaveLocationAsync">
+                        @(isSaving ? "Saving..." : isEditing ? "Save Changes" : "Save Location")
+                    </button>
+
+                    <button class="secondary-button"
+                            disabled="@isSaving"
+                            @onclick="CloseForm">
+                        Close
+                    </button>
+                </div>
+            </div>
+        }
+
+        @* Ask for confirmation before deleting a location. *@
+        @if (locationToDelete != null)
+        {
+            <div class="delete-confirmation">
+
+                <h3>Delete Location #@locationToDelete.Id</h3>
+
+                <p>Are you sure you want to delete this location?</p>
+
+                <div class="delete-details">
+                    <p>
+                        <strong>Name:</strong>
+                        @locationToDelete.Name
+                    </p>
+
+                    <p>
+                        <strong>Address:</strong>
+                        @locationToDelete.Address
+                    </p>
+                </div>
+
+                <div class="form-actions">
+                    <button class="confirm-delete-button"
+                            disabled="@isSaving"
+                            @onclick="DeleteLocationAsync">
+                        @(isSaving ? "Deleting..." : "Confirm Delete")
+                    </button>
+
+                    <button class="secondary-button"
+                            disabled="@isSaving"
+                            @onclick="CloseDeleteConfirmation">
+                        Go Back
+                    </button>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+
+    // The logged-in user, so we can check the role.
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthState { get; set; } = default!;
+
+   
+    private List<LocationDto> locations = new();
+
+    
+    private bool isEmployee;
+    private bool isLoading = true;
+    private bool isSaving = false;
+
+   
+    private string errorMessage = "";
+    private string validationMessage = "";
+    private string actionMessage = "";
+    private string actionMessageClass = "";
+
+    
+    private bool showForm = false;
+    private bool isEditing = false;
+
+   
+    private int selectedLocationId;
+    private string name = "";
+    private string address = "";
+
+    // Keeps the selected location until deletion is confirmed.
+    private LocationDto? locationToDelete;
+
+
+    // Check the user's role before loading locations from Tier 2.
+    protected override async Task OnInitializedAsync()
+    {
+        ClaimsPrincipal user = (await AuthState).User;
+
+        isEmployee =
+            user.Identity?.IsAuthenticated == true &&
+            user.IsInRole("EMPLOYEE");
+
+        // Do not load the management page for non-employees.
+        if (!isEmployee)
+        {
+            isLoading = false;
+            return;
+        }
+
+        try
+        {
+            locations = await LocationService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+
+    // Open an empty form for adding a new rental location.
+    private void OpenAddForm()
+    {
+        showForm = true;
+        isEditing = false;
+        locationToDelete = null;
+
+        selectedLocationId = 0;
+        name = "";
+        address = "";
+
+        validationMessage = "";
+        actionMessage = "";
+    }
+
+
+    // Fill the form with the selected location's existing details.
+    private void OpenEditForm(LocationDto location)
+    {
+        showForm = true;
+        isEditing = true;
+        locationToDelete = null;
+
+        selectedLocationId = location.Id;
+        name = location.Name;
+        address = location.Address;
+
+        validationMessage = "";
+        actionMessage = "";
+    }
+
+
+    
+    private void CloseForm()
+    {
+        showForm = false;
+        validationMessage = "";
+    }
+
+
+    
+    private bool ValidateLocation()
+    {
+        validationMessage = "";
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            validationMessage = "Location name is required.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            validationMessage = "Location address is required.";
+            return false;
+        }
+
+        return true;
+    }
+
+
+    // Add a new location or update an existing one.
+    private async Task SaveLocationAsync()
+    {
+        // Prevent multiple requests while saving.
+        if (!isEmployee || isSaving)
+        {
+            return;
+        }
+
+        if (!ValidateLocation())
+        {
+            return;
+        }
+
+        isSaving = true;
+        actionMessage = "";
+
+        try
+        {
+            // Tier 2 only needs the name and address in the request body.
+            LocationRequestDto dto = new()
+            {
+                Name = name.Trim(),
+                Address = address.Trim()
+            };
+
+            if (isEditing)
+            {
+             
+                await LocationService.UpdateAsync(selectedLocationId, dto);
+            }
+            else
+            {
+                
+                await LocationService.AddAsync(dto);
+            }
+
+            showForm = false;
+
+            actionMessage = isEditing
+                ? "Location updated successfully."
+                : "Location added successfully.";
+
+            actionMessageClass = "success-message";
+
+            // Refresh the table so the changes are visible.
+            await ReloadLocationsAsync();
+        }
+        catch (Exception ex)
+        {
+            actionMessage = ex.Message;
+            actionMessageClass = "error-message";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+
+   
+    private void OpenDeleteConfirmation(LocationDto location)
+    {
+        locationToDelete = location;
+        showForm = false;
+        validationMessage = "";
+        actionMessage = "";
+    }
+
+
+   
+    private void CloseDeleteConfirmation()
+    {
+        locationToDelete = null;
+    }
+
+
+    private async Task DeleteLocationAsync()
+    {
+        if (!isEmployee || isSaving || locationToDelete == null)
+        {
+            return;
+        }
+
+        isSaving = true;
+        actionMessage = "";
+
+        try
+        {
+            await LocationService.RemoveAsync(locationToDelete.Id);
+
+            locationToDelete = null;
+
+            actionMessage = "Location deleted successfully.";
+            actionMessageClass = "success-message";
+
+            await ReloadLocationsAsync();
+        }
+        catch (Exception ex)
+        {
+            // Show the backend error if the location cannot be deleted.
+            actionMessage = ex.Message;
+            actionMessageClass = "error-message";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+
+    private async Task ReloadLocationsAsync()
+    {
+        try
+        {
+            locations = await LocationService.GetAllAsync();
+            errorMessage = "";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+}
