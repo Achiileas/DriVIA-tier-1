@@ -95,13 +95,6 @@
     margin: 25px 0;
 }
 
-.banner-content p {
-    font-size: 17px;
-    line-height: 1.8;
-    color: #cbd5e1;
-    max-width: 420px;
-}
-
 /* Rental features */
 
 .banner-features {
@@ -124,14 +117,6 @@
 .banner-features span:hover {
     background: rgba(255, 255, 255, 0.15);
     border-color: rgba(255, 255, 255, 0.3);
-}
-
-.banner-footer {
-    font-size: 13px;
-    color: #94a3b8;
-    position: relative;
-    z-index: 1;
-    line-height: 1.6;
 }
 
 /* Right side login panel */
@@ -504,10 +489,6 @@
         font-size: 38px;
     }
 
-    .banner-content p {
-        font-size: 15px;
-    }
-
     .banner-features span {
         font-size: 12px;
     }
@@ -595,10 +576,6 @@
         letter-spacing: -1px;
     }
 
-    .banner-content p {
-        font-size: 14px;
-    }
-
     .banner-features {
         flex-direction: column;
         gap: 8px;
@@ -606,10 +583,6 @@
 
     .banner-features span {
         padding: 8px 12px;
-    }
-
-    .banner-footer {
-        font-size: 11px;
     }
 
     .login-panel {
@@ -694,6 +667,7 @@
         transition: none;
     }
 }
+
 /* Prevent login content overlapping the navigation bar */
 
 .login-page {
