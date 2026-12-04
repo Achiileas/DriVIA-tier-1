@@ -213,7 +213,7 @@
     box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
 }
 
-/* Temporary car icon */
+/* Car picture area (the car icon is the fallback when a car has no picture) */
 
 .car-visual {
     display: flex;
@@ -222,6 +222,7 @@
     min-height: 160px;
     background: linear-gradient(135deg, #f8fafc, #dbeafe);
     color: #2563eb;
+    overflow: hidden;
 }
 
 .car-visual svg {
@@ -232,6 +233,21 @@
 
 .car-card:hover .car-visual svg {
     transform: scale(1.08);
+}
+
+
+/* Front picture of the car. The pictures are 4:3 and 16:9, so "cover" makes every card the same height */
+
+.car-visual img {
+    display: block;
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    transition: transform 0.25s ease;
+}
+
+.car-card:hover .car-visual img {
+    transform: scale(1.04);
 }
 
 /* Car information */
@@ -532,6 +548,7 @@
 
     .car-card,
     .car-visual svg,
+    .car-visual img,
     .filter-input,
     .search-button,
     .clear-button,
@@ -541,6 +558,7 @@
 
     .car-card:hover,
     .car-card:hover .car-visual svg,
+    .car-card:hover .car-visual img,
     .search-button:active,
     .clear-button:active,
     .book-button:active {

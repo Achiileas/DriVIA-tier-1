@@ -178,10 +178,17 @@
                 {
                     <div class="car-card">
 
-                        @* Temporary car icon until images are added *@
+                           @* Front picture of the car, from the database through Tier 2.
+                           If a car has no picture yet, the picture hides itself and the car icon shows instead*@
                         <div class="car-visual">
 
-                            <svg xmlns="http://www.w3.org/2000/svg"
+                            <img src="vehicle-images/@car.Id"
+                                 alt="@car.Model, front view"
+                                 loading="lazy"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+
+                            <svg style="display: none"
+                                 xmlns="http://www.w3.org/2000/svg"
                                  viewBox="0 0 24 24"
                                  fill="none"
                                  stroke="currentColor"

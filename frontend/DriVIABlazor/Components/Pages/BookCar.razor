@@ -104,8 +104,6 @@
     [SupplyParameterFromQuery(Name = "returnDate")]
     public DateTime? SearchReturn { get; set; }
     
-    [CascadingParameter]
-    private Task<AuthenticationState> AuthState { get; set; } = default!;
 
     private VehicleDto? car;
     private CreateReservationDto reservation = new();

@@ -12,4 +12,5 @@ public interface IVehicleService
     Task<VehicleDto> UpdateAsync(int id, UpdateVehicleDto dto);
     Task<VehicleDto> UpdateStatusAsync(int id, string status);
     Task RemoveAsync(int id);
+    Task<VehicleImageDto?> GetImageAsync(int id);
 }

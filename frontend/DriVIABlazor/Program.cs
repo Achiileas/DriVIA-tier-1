@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using DriVIABlazor.Components;
 using DriVIABlazor.Services;
 using DriVIABlazor.Auth;
+using DriVIABlazor.Dtos;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,15 @@ app.UseHttpsRedirection();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+
+app.MapGet("/vehicle-images/{id:int}", async (int id, IVehicleService vehicleService) =>
+{
+    VehicleImageDto? image = await vehicleService.GetImageAsync(id);
+
+    return image == null
+        ? Results.NotFound()
+        : Results.File(image.Data, image.ContentType);
+});
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

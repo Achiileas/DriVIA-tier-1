@@ -65,4 +65,27 @@ public class HttpVehicleService : IVehicleService
         using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
             () => client.DeleteAsync($"api/vehicles/{id}"));
     }
+    
+    public async Task<VehicleImageDto?> GetImageAsync(int id)
+    {
+        try
+        {
+            using HttpResponseMessage response = await client.GetAsync($"api/vehicles/{id}/image");
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            return new VehicleImageDto
+            {
+                Data = await response.Content.ReadAsByteArrayAsync(),
+                ContentType = response.Content.Headers.ContentType?.MediaType ?? "image/jpeg"
+            };
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+    }
 }
