@@ -1,4 +1,5 @@
-﻿@page "/employee/reservations"
+﻿
+@page "/employee/reservations"
 
 @using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
@@ -7,112 +8,297 @@
 
 <PageTitle>Reservations - DriVIA Employee</PageTitle>
 
-<h1>Reservations</h1>
-<p>Approve new reservations and register when a car is picked up and returned.</p>
+<div class="reservation-page">
 
-@if (!isEmployee)
-{
-    <div class="alert alert-warning">
-        You must <a href="/login">log in as an employee</a> to manage reservations.
-    </div>
-}
-else
-{
-    <div class="mb-3" style="max-width: 300px">
-        <label class="form-label">Show</label>
-        <select class="form-select" @bind="statusFilter">
-            <option value="">All reservations</option>
-            <option value="PENDING">Pending (waiting for approval)</option>
-            <option value="APPROVED">Approved (waiting for pickup)</option>
-            <option value="ACTIVE">Active (car is out)</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="CANCELLED">Cancelled</option>
-        </select>
+    <div class="page-heading">
+        <span class="page-label">EMPLOYEE PORTAL</span>
+        <h1>Reservation Management</h1>
+        <p>Manage customer bookings, approvals, vehicle pickups and returns.</p>
     </div>
 
-    @if (actionMessage != "")
+    @if (!isEmployee)
     {
-        <div class="alert @(actionFailed ? "alert-danger" : "alert-success")">
-            @actionMessage
+        <div class="alert alert-warning">
+            You must <a href="/login">log in as an employee</a> to manage reservations.
         </div>
-    }
-
-    @if (isLoading)
-    {
-        <p>Loading reservations...</p>
-    }
-    else if (errorMessage != "")
-    {
-        <div class="alert alert-danger">@errorMessage</div>
-    }
-    else if (FilteredReservations.Count == 0)
-    {
-        <p>No reservations found.</p>
     }
     else
     {
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Customer</th>
-                    <th>Vehicle</th>
-                    <th>Location</th>
-                    <th>Pickup</th>
-                    <th>Return</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                    <th>Next step</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (ReservationDto reservation in FilteredReservations)
+        @if (actionMessage != "")
+        {
+            <div class="alert @(actionFailed ? "alert-danger" : "alert-success")">
+                @actionMessage
+            </div>
+        }
+
+        @if (isLoading)
+        {
+            <div class="empty-state">
+                <p>Loading reservations...</p>
+            </div>
+        }
+        else if (errorMessage != "")
+        {
+            <div class="alert alert-danger">
+                @errorMessage
+            </div>
+        }
+        else
+        {
+            @* Show the number of reservations by status *@
+            <div class="overview-grid">
+
+                <div class="overview-card total-card">
+                    <div class="overview-icon total-icon">
+                        <svg viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="5" width="18" height="16" rx="2"/>
+                            <path d="M16 3v4M8 3v4M3 10h18"/>
+                        </svg>
+                    </div>
+
+                    <div class="overview-number">
+                        @reservations.Count
+                    </div>
+
+                    <div class="overview-label">
+                        Total Reservations
+                    </div>
+                </div>
+
+                <div class="overview-card pending-card">
+                    <div class="overview-icon pending-icon">
+                        <svg viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.8">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 7v5l3 2"/>
+                        </svg>
+                    </div>
+
+                    <div class="overview-number">
+                        @(reservations.Count(r => r.Status == "PENDING"))
+                    </div>
+
+                    <div class="overview-label">
+                        Pending Approval
+                    </div>
+                </div>
+
+                <div class="overview-card approved-card">
+                    <div class="overview-icon approved-icon">
+                        <svg viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.8">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="m8 12 3 3 5-6"/>
+                        </svg>
+                    </div>
+
+                    <div class="overview-number">
+                        @(reservations.Count(r => r.Status == "APPROVED"))
+                    </div>
+
+                    <div class="overview-label">
+                        Approved
+                    </div>
+                </div>
+
+                <div class="overview-card active-card">
+                    <div class="overview-icon active-icon">
+                        <svg viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="1.8">
+                            <path d="M3 12h4l3-7 4 14 3-7h4"/>
+                        </svg>
+                    </div>
+
+                    <div class="overview-number">
+                        @(reservations.Count(r => r.Status == "ACTIVE"))
+                    </div>
+
+                    <div class="overview-label">
+                        Active Rentals
+                    </div>
+                </div>
+
+            </div>
+
+            @* Reservation list and status filter *@
+            <div class="reservation-panel">
+
+                <div class="panel-header">
+
+                    <div>
+                        <h2>All Reservations</h2>
+                        <p>@FilteredReservations.Count reservations found</p>
+                    </div>
+
+                    <div class="filter-group">
+
+                        <label for="statusFilter">
+                            Filter by status
+                        </label>
+
+                        <select id="statusFilter"
+                                class="form-select"
+                                @bind="statusFilter">
+
+                            <option value="">All statuses</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="ACTIVE">Active</option>
+                            <option value="COMPLETED">Completed</option>
+                            <option value="CANCELLED">Cancelled</option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                @if (FilteredReservations.Count == 0)
                 {
-                    <tr>
-                        <td>@reservation.Id</td>
-                        <td>@reservation.CustomerId</td>
-                        <td>@reservation.VehicleModel</td>
-                        <td>@reservation.LocationName</td>
-                        <td>@reservation.PickupDate.ToString("dd MMM yyyy HH:mm")</td>
-                        <td>@reservation.ReturnDate.ToString("dd MMM yyyy HH:mm")</td>
-                        <td>@reservation.TotalPrice DKK</td>
-                        <td><span class="badge bg-secondary">@reservation.Status</span></td>
-                        <td>
-                            @if (reservation.Status == "PENDING")
-                            {
-                                <button class="btn btn-sm btn-success"
-                                        disabled="@isSaving"
-                                        @onclick="() => ApproveAsync(reservation.Id)">
-                                    Approve
-                                </button>
-                            }
-                            else if (reservation.Status == "APPROVED")
-                            {
-                                <button class="btn btn-sm btn-primary"
-                                        disabled="@isSaving"
-                                        @onclick="() => PickupAsync(reservation.Id)">
-                                    Picked up
-                                </button>
-                            }
-                            else if (reservation.Status == "ACTIVE")
-                            {
-                                <button class="btn btn-sm btn-dark"
-                                        disabled="@isSaving"
-                                        @onclick="() => ReturnAsync(reservation.Id)">
-                                    Returned
-                                </button>
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                        </td>
-                    </tr>
+                    <div class="empty-state">
+
+                        <div class="empty-icon">
+                            <svg viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" stroke-width="1.5">
+                                <rect x="3" y="5" width="18" height="16" rx="2"/>
+                                <path d="M16 3v4M8 3v4M3 10h18"/>
+                                <path d="M9 15h6"/>
+                            </svg>
+                        </div>
+
+                        @if (statusFilter == "")
+                        {
+                            <h3>No reservations yet</h3>
+                            <p>New customer bookings will appear here.</p>
+                        }
+                        else
+                        {
+                            <h3>No matching reservations</h3>
+                            <p>Try selecting a different reservation status.</p>
+                        }
+
+                    </div>
                 }
-            </tbody>
-        </table>
+                else
+                {
+                    <div class="reservation-list">
+
+                        @foreach (ReservationDto reservation in FilteredReservations)
+                        {
+                            <div class="reservation-card">
+
+                                <div class="reservation-card-header">
+
+                                    <div>
+                                        <span class="reservation-id">
+                                            Reservation #@reservation.Id
+                                        </span>
+
+                                        <h3>@reservation.VehicleModel</h3>
+
+                                        <p>@reservation.LocationName</p>
+                                    </div>
+
+                                    <span class="status-badge @reservation.Status.ToLowerInvariant()">
+                                        @reservation.Status
+                                    </span>
+
+                                </div>
+
+                                @* Show the details of each reservation *@
+                                <div class="reservation-details">
+
+                                    <div class="detail-item">
+                                        <span>Customer ID</span>
+                                        <strong>#@reservation.CustomerId</strong>
+                                    </div>
+
+                                    <div class="detail-item">
+                                        <span>Pickup</span>
+
+                                        <strong>
+                                            @reservation.PickupDate.ToString("dd MMM yyyy")
+                                        </strong>
+
+                                        <small>
+                                            @reservation.PickupDate.ToString("HH:mm")
+                                        </small>
+                                    </div>
+
+                                    <div class="detail-item">
+                                        <span>Return</span>
+
+                                        <strong>
+                                            @reservation.ReturnDate.ToString("dd MMM yyyy")
+                                        </strong>
+
+                                        <small>
+                                            @reservation.ReturnDate.ToString("HH:mm")
+                                        </small>
+                                    </div>
+
+                                    <div class="detail-item">
+                                        <span>Total Price</span>
+
+                                        <strong class="price">
+                                            @reservation.TotalPrice DKK
+                                        </strong>
+                                    </div>
+
+                                </div>
+
+                                @* Show the action based on the reservation status *@
+                                <div class="reservation-card-footer">
+
+                                    @if (reservation.Status == "PENDING")
+                                    {
+                                        <span>Waiting for approval</span>
+
+                                        <button class="action-button approve-button"
+                                                disabled="@isSaving"
+                                                @onclick="() => ApproveAsync(reservation.Id)">
+                                            Approve
+                                        </button>
+                                    }
+                                    else if (reservation.Status == "APPROVED")
+                                    {
+                                        <span>Waiting for vehicle pickup</span>
+
+                                        <button class="action-button pickup-button"
+                                                disabled="@isSaving"
+                                                @onclick="() => PickupAsync(reservation.Id)">
+                                            Picked up
+                                        </button>
+                                    }
+                                    else if (reservation.Status == "ACTIVE")
+                                    {
+                                        <span>Vehicle is currently rented</span>
+
+                                        <button class="action-button return-button"
+                                                disabled="@isSaving"
+                                                @onclick="() => ReturnAsync(reservation.Id)">
+                                            Returned
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span>No further action required</span>
+                                    }
+
+                                </div>
+
+                            </div>
+                        }
+
+                    </div>
+                }
+
+            </div>
+        }
     }
-}
+
+</div>
 
 @code {
     // The logged-in user, so we can check the role
@@ -129,7 +315,7 @@ else
     private string errorMessage = "";
     private string actionMessage = "";
     private bool actionFailed;
-    
+
     private List<ReservationDto> FilteredReservations =>
         reservations.Where(r => statusFilter == "" || r.Status == statusFilter).ToList();
 
@@ -163,9 +349,9 @@ else
             errorMessage = ex.Message;
         }
     }
-    
+
     //Here is the small explanation regarding this method:
-    
+
     // Approve, pickup and return follow the same three steps:
     // 1. call the matching Tier 2 endpoint (PUT /api/employee/reservations/{id}/approve, /pickup or /return)
     // 2. show a success or error message
@@ -213,7 +399,7 @@ else
             isSaving = false;
         }
     }
-    
+
     private async Task ReturnAsync(int id)
     {
         isSaving = true;
