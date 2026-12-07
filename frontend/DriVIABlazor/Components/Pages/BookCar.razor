@@ -1,4 +1,5 @@
-﻿@page "/book-car/{VehicleId:int}"
+﻿
+@page "/book-car/{VehicleId:int}"
 
 @using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
@@ -54,9 +55,13 @@
                 <label>Return Date and Time</label>
                 <input type="datetime-local"
                        class="form-control"
-                       min="@reservation.PickupDate.ToString("yyyy-MM-ddTHH:mm")"
+                       min="@MinimumReturnDate.ToString("yyyy-MM-ddTHH:mm")"
                        @bind="reservation.ReturnDate"
                        @bind:after="ResetEstimate" />
+
+                <small class="text-muted">
+                    Minimum rental duration is 24 hours (1 day).
+                </small>
             </div>
 
             @if (estimatedPrice > 0)
@@ -86,13 +91,17 @@
 
                     @if (createdReservation != null)
                     {
-                        <a href="/my-reservations" class="btn btn-primary btn-sm ms-2">Go to My Reservations</a>
+                        <a href="/my-reservations"
+                           class="btn btn-primary btn-sm ms-2">
+                            Go to My Reservations
+                        </a>
                     }
                 </div>
             }
         }
+
     </Authorized>
-    </AuthorizeView>
+</AuthorizeView>
 
 @code {
     [Parameter]
@@ -103,7 +112,6 @@
 
     [SupplyParameterFromQuery(Name = "returnDate")]
     public DateTime? SearchReturn { get; set; }
-    
 
     private VehicleDto? car;
     private CreateReservationDto reservation = new();
@@ -117,6 +125,15 @@
 
     private int rentalDays;
     private decimal estimatedPrice;
+
+    // Minimum rental duration is one full day
+    private const int MinimumRentalHours = 24;
+
+    // Set the earliest return date based on the pickup date
+    private DateTime MinimumReturnDate =>
+        reservation.PickupDate == default
+            ? DateTime.Now.AddHours(MinimumRentalHours)
+            : reservation.PickupDate.AddHours(MinimumRentalHours);
 
     private void ResetEstimate()
     {
@@ -153,7 +170,7 @@
             loading = false;
         }
     }
-    
+
     private void ShowValidationError(string error)
     {
         message = error;
@@ -202,6 +219,14 @@
         TimeSpan rentalPeriod =
             reservation.ReturnDate - reservation.PickupDate;
 
+        // Do not allow bookings shorter than 24 hours
+        if (rentalPeriod.TotalHours < MinimumRentalHours)
+        {
+            ShowValidationError(
+                "The minimum rental duration is 24 hours (1 day).");
+            return;
+        }
+
         rentalDays = (int)Math.Ceiling(rentalPeriod.TotalDays);
 
         estimatedPrice = rentalDays * car.PricePerDay;
@@ -213,8 +238,9 @@
             createdReservation = await ReservationService.CreateAsync(reservation);
 
             message = $"Reservation #{createdReservation.Id} created. " +
-            $"Total: {createdReservation.TotalPrice} DKK. " +
-            $"Status: {createdReservation.Status} (an employee will approve it).";
+                      $"Total: {createdReservation.TotalPrice} DKK. " +
+                      $"Status: {createdReservation.Status} (an employee will approve it).";
+
             messageClass = "alert alert-success";
         }
         catch (Exception ex)
@@ -227,4 +253,3 @@
         }
     }
 }
-
