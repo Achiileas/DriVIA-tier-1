@@ -261,15 +261,22 @@
                                             Approve
                                         </button>
                                     }
-                                    else if (reservation.Status == "APPROVED")
+                                        else if (reservation.Status == "APPROVED")
                                     {
-                                        <span>Waiting for vehicle pickup</span>
+                                        if (reservation.PickupDate <= DateTime.Now)
+                                        {
+                                            <span>Waiting for vehicle pickup</span>
 
-                                        <button class="action-button pickup-button"
-                                                disabled="@isSaving"
-                                                @onclick="() => PickupAsync(reservation.Id)">
-                                            Picked up
-                                        </button>
+                                            <button class="action-button pickup-button"
+                                                    disabled="@isSaving"
+                                                    @onclick="() => PickupAsync(reservation.Id)">
+                                                Picked up
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span>Pickup from @reservation.PickupDate.ToString("dd MMM HH:mm")</span>
+                                        }
                                     }
                                     else if (reservation.Status == "ACTIVE")
                                     {

@@ -4,108 +4,205 @@
 @using DriVIABlazor.Services
 @inject NavigationManager Navigation
 @inject ILocationService LocationService
+@inject IVehicleService VehicleService
 
 <PageTitle>DriVIA - Car Rental</PageTitle>
 
 <div class="home-page">
+  
+    <section class="hero">
 
-    <section class="hero-section">
         <img src="/images/BMW-driving.jpg"
-             alt="Blue BMW driving through the mountains"
+             alt="Blue BMW driving on a mountain road"
              class="hero-image" />
 
+        <div class="hero-overlay"></div>
+
         <div class="hero-content">
-            <h1>Your journey starts here.</h1>
-            <p>Find the perfect car for your next adventure.</p>
+
+            <span class="hero-tag">DriVIA · Premium car rental in Denmark</span>
+
+            <h1>Drive the extraordinary.</h1>
+
+            <p>Pick a location, choose your dates, and get on the road.</p>
+
+            <div class="hero-actions">
+                <a href="/cars" class="hero-button hero-button-light">Browse cars</a>
+                <a href="#search" class="hero-button hero-button-ghost">Find a car</a>
+            </div>
+
         </div>
-    </section>
 
-    <section class="search-section">
+        @*Search bar*@
+        <div class="search-bar" id="search">
 
-        <h2>Find your rental car</h2>
-
-        <p class="search-description">
-            Choose your location and rental dates to get started.
-        </p>
-
-        <div class="search-form">
-
-            <div class="form-field location-field">
-                <label for="location">Pick-up location</label>
-
+            <div class="search-field search-location">
+                <label for="location">Location</label>
                 <select id="location"
                         @bind="locationId"
                         disabled="@loadingLocations">
                     <option value="0">Choose a location</option>
-
-                    @foreach (var item in locations)
+                    @foreach (LocationDto item in locations)
                     {
-                        <option value="@item.Id">
-                            @item.Name
-                        </option>
+                        <option value="@item.Id">@item.Name</option>
                     }
                 </select>
             </div>
 
-            <div class="form-field">
-                <label for="pickupDate">Pick-up date</label>
-                <input id="pickupDate"
-                       type="date"
-                       min="@DateTime.Today.ToString("yyyy-MM-dd")"
-                       @bind="pickupDate" />
+            <div class="search-field">
+                <label for="pickupDate">Pick-up</label>
+                <div class="date-time">
+                    <input id="pickupDate"
+                           type="date"
+                           min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                           @bind="pickupDate" />
+                    <input type="time"
+                           aria-label="Pick-up time"
+                           @bind="pickupTime" />
+                </div>
             </div>
 
-            <div class="form-field">
-                <label for="pickupTime">Pick-up time</label>
-                <input id="pickupTime"
-                       type="time"
-                       @bind="pickupTime" />
-            </div>
-
-            <div class="form-field">
-                <label for="returnDate">Return date</label>
-                <input id="returnDate"
-                       type="date"
-                       min="@pickupDate.ToString("yyyy-MM-dd")"
-                       @bind="returnDate" />
-            </div>
-
-            <div class="form-field">
-                <label for="returnTime">Return time</label>
-                <input id="returnTime"
-                       type="time"
-                       @bind="returnTime" />
+            <div class="search-field">
+                <label for="returnDate">Return</label>
+                <div class="date-time">
+                    <input id="returnDate"
+                           type="date"
+                           min="@pickupDate.ToString("yyyy-MM-dd")"
+                           @bind="returnDate" />
+                    <input type="time"
+                           aria-label="Return time"
+                           @bind="returnTime" />
+                </div>
             </div>
 
             <button class="search-button"
                     @onclick="SearchCars"
                     disabled="@loadingLocations">
-                Search available cars
+                Search
             </button>
 
         </div>
 
-        @if (!string.IsNullOrEmpty(errorMessage))
-        {
-            <p class="error-message">@errorMessage</p>
-        }
+    </section>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <p class="error-message">@errorMessage</p>
+    }
+
+    @*Featured fleet*@
+    @if (featuredCars.Count > 0)
+    {
+        <section class="section">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-tag">The fleet</span>
+                    <h2>Featured cars</h2>
+                </div>
+                <a href="/cars" class="section-link">View all cars →</a>
+            </div>
+
+            <div class="fleet-grid">
+                @foreach (VehicleDto car in featuredCars)
+                {
+                    <a href="/book-car/@car.Id" class="fleet-card">
+
+                        <div class="fleet-image">
+                            <img src="vehicle-images/@car.Id"
+                                 alt="@car.Model, front view"
+                                 loading="lazy"
+                                 onerror="this.style.visibility='hidden';" />
+                        </div>
+
+                        <div class="fleet-info">
+                            <span class="fleet-category">@car.Category</span>
+                            <h3>@car.Model</h3>
+                            <p class="fleet-meta">@car.Gearbox · @car.Horsepower hp · @car.LocationName</p>
+                            <p class="fleet-price">
+                                from <strong>@car.PricePerDay DKK</strong> / day
+                            </p>
+                        </div>
+
+                    </a>
+                }
+            </div>
+
+        </section>
+    }
+
+    @* Why DriVIA *@
+    <section class="section">
+
+        <div class="features">
+
+            <div class="feature">
+                <span class="feature-number">01</span>
+                <h3>Premium fleet</h3>
+                <p>From city cars to electric and premium models, all well kept and ready to drive.</p>
+            </div>
+
+            <div class="feature">
+                <span class="feature-number">02</span>
+                <h3>Clear prices</h3>
+                <p>One price per day. Every started 24 hours counts as one day, no hidden fees.</p>
+            </div>
+
+            <div class="feature">
+                <span class="feature-number">03</span>
+                <h3>Flexible booking</h3>
+                <p>Change or cancel your reservation online until the car is picked up.</p>
+            </div>
+
+        </div>
 
     </section>
+
+    @*Locations*@
+    @if (locations.Count > 0)
+    {
+        <section class="section locations">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-tag">Pick-up points</span>
+                    <h2>Our locations</h2>
+                </div>
+            </div>
+
+            <div class="location-grid">
+                @foreach (LocationDto location in locations)
+                {
+                    <div class="location-card">
+                        <h3>@location.Name</h3>
+                        <p>@location.Address</p>
+                    </div>
+                }
+            </div>
+
+        </section>
+    }
+
+    <footer class="home-footer">
+        © @DateTime.Now.Year DriVIA Car Rental · Drive with confidence.
+    </footer>
 
 </div>
 
 @code {
     private List<LocationDto> locations = new();
+    private List<VehicleDto> featuredCars = new();
     private int locationId;
 
-    private DateTime pickupDate = DateTime.Today;
+    private DateTime pickupDate = DateTime.Today.AddDays(1);
     private TimeOnly pickupTime = new(10, 0);
 
-    private DateTime returnDate = DateTime.Today.AddDays(1);
+    private DateTime returnDate = DateTime.Today.AddDays(2);
     private TimeOnly returnTime = new(10, 0);
 
     private string errorMessage = "";
     private bool loadingLocations = true;
+    private const int MinimumRentalHours = 24;
 
     protected override async Task OnInitializedAsync()
     {
@@ -121,6 +218,21 @@
         {
             loadingLocations = false;
         }
+
+        try
+        {
+            List<VehicleDto> vehicles = await VehicleService.GetAllAsync();
+
+            featuredCars = vehicles
+                .Where(v => v.Status == "AVAILABLE")
+                .OrderByDescending(v => v.PricePerDay)
+                .Take(3)
+                .ToList();
+        }
+        catch (Exception)
+        {
+            featuredCars = new();
+        }
     }
 
     private void SearchCars()
@@ -133,19 +245,22 @@
             return;
         }
 
-        DateTime pickup =
-            pickupDate.Date.Add(pickupTime.ToTimeSpan());
+        DateTime pickup = pickupDate.Date.Add(pickupTime.ToTimeSpan());
+        DateTime dropoff = returnDate.Date.Add(returnTime.ToTimeSpan());
 
-        DateTime dropoff =
-            returnDate.Date.Add(returnTime.ToTimeSpan());
-
-        if (pickup <= DateTime.Now ||
-            dropoff <= pickup)
+        if (pickup <= DateTime.Now)
         {
-            errorMessage = "Pick-up must be in the future, and return must be after pick-up.";
+            errorMessage = "Pick-up must be in the future.";
             return;
         }
-        string url = $"/cars?locationId={locationId}" + 
+
+        if (dropoff < pickup.AddHours(MinimumRentalHours))
+        {
+            errorMessage = "Return must be at least 24 hours (1 day) after pick-up.";
+            return;
+        }
+
+        string url = $"/cars?locationId={locationId}" +
                      $"&pickup={pickup:yyyy-MM-ddTHH:mm}" +
                      $"&returnDate={dropoff:yyyy-MM-ddTHH:mm}";
 

@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using DriVIABlazor.Dtos;
 
 namespace DriVIABlazor.Services;
 
@@ -25,9 +27,16 @@ public static class ApiErrorHelper
 
         if (!response.IsSuccessStatusCode)
         {
-            string message = response.StatusCode == HttpStatusCode.Unauthorized && unauthorizedMessage != null
-                ? unauthorizedMessage
-                : GetErrorMessage(response.StatusCode);
+            string message;
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized && unauthorizedMessage != null)
+            {
+                message = unauthorizedMessage;
+            }
+            else
+            {
+                message = await ReadMessageFromBodyAsync(response) ?? GetErrorMessage(response.StatusCode);
+            }
             response.Dispose();
             throw new Exception(message);
         }
@@ -47,5 +56,18 @@ public static class ApiErrorHelper
             HttpStatusCode.ServiceUnavailable => "The database server (Tier 3) is not available. Please try again later.",
             _ => "Something went wrong. Please try again later."
         };
+    }
+    
+    private static async Task<string?> ReadMessageFromBodyAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            ErrorDto? error = await response.Content.ReadFromJsonAsync<ErrorDto>();
+            return string.IsNullOrWhiteSpace(error?.Message) ? null : error.Message;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 }

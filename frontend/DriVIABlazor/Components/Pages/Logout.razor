@@ -3,21 +3,42 @@
 @inject AuthenticationStateProvider AuthProvider
 @inject NavigationManager Navigation
 
-<h3>Logout</h3>
+<PageTitle>Log out - DriVIA</PageTitle>
 
-<p>Click the button below to log out.</p>
+<div class="simple-page">
 
-<button class="btn btn-danger" @onclick="HandleLogout">
-    Logout
-</button>
+    <div class="simple-card">
+
+        <div class="simple-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="M16 17l5-5-5-5" />
+                <path d="M21 12H9" />
+            </svg>
+        </div>
+
+        <h1>Log out?</h1>
+
+        <p>You can log in again at any time to book cars and manage your reservations.</p>
+
+        <button class="primary-button" @onclick="HandleLogout">
+            Log out
+        </button>
+
+        <a href="/" class="secondary-button">
+            Stay logged in
+        </a>
+
+    </div>
+
+</div>
 
 @code {
     private async Task HandleLogout()
     {
-        // Remove the user from sessionStorage and tell the app nobody is logged in.
         await ((SimpleAuthProvider)AuthProvider).LogoutAsync();
 
-        // Navigate to the home page after logout.
         Navigation.NavigateTo("/");
     }
 }

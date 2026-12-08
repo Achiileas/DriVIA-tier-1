@@ -354,6 +354,12 @@
             return;
         }
 
+        if (editReturnDate < editPickupDate.AddHours(24))
+        {
+            editError = "The minimum rental duration is 24 hours (1 day).";
+            return;
+        }
+
         datesValid = true;
     }
 

@@ -1,0 +1,9 @@
+﻿/* Big "404" */
+.error-code {
+  font-size: 72px;
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -3px;
+  color: #2563eb;
+  margin-bottom: 14px;
+}
