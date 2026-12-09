@@ -158,7 +158,7 @@
                                 <input id="pickup"
                                        type="datetime-local"
                                        class="form-input"
-                                       min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")"
+                                       min="@DateTime.Now.ToStandardDateTime()"
                                        @bind="reservation.PickupDate"
                                        @bind:after="ResetMessage" />
                             </div>
@@ -168,7 +168,7 @@
                                 <input id="return"
                                        type="datetime-local"
                                        class="form-input"
-                                       min="@MinimumReturnDate.ToString("yyyy-MM-ddTHH:mm")"
+                                       min="@MinimumReturnDate.ToStandardDateTime()"
                                        @bind="reservation.ReturnDate"
                                        @bind:after="ResetMessage" />
                                 <small class="field-hint">Minimum rental duration is 24 hours (1 day).</small>
@@ -206,7 +206,7 @@
 
                 </div>
             }
-'
+
         </Authorized>
 
     </AuthorizeView>

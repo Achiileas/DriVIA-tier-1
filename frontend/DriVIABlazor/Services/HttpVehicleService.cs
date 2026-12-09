@@ -29,8 +29,8 @@ public class HttpVehicleService : IVehicleService
     public async Task<List<VehicleDto>> GetAvailableAsync(int locationId, DateTime pickupDate, DateTime returnDate)
     {
         string url = $"api/vehicles/available?locationId={locationId}" +
-                     $"&pickupDate={pickupDate:yyyy-MM-ddTHH:mm}" +
-                     $"&returnDate={returnDate:yyyy-MM-ddTHH:mm}";
+                     $"&pickupDate={pickupDate.ToStandardDateTime()}" +
+                     $"&returnDate={returnDate.ToStandardDateTime()}";
 
         using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
             () => client.GetAsync(url));

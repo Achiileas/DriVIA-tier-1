@@ -154,7 +154,7 @@
                                 <label>Pickup</label>
                                 <input type="datetime-local"
                                        class="form-control"
-                                       min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")"
+                                       min="@DateTime.Now.ToStandardDateTime()"
                                        @bind="editPickupDate"
                                        @bind:after="ResetValidation" />
                             </div>
@@ -163,7 +163,7 @@
                                 <label>Return</label>
                                 <input type="datetime-local"
                                        class="form-control"
-                                       min="@editPickupDate.ToString("yyyy-MM-ddTHH:mm")"
+                                       min="@editPickupDate.ToStandardDateTime()"
                                        @bind="editReturnDate"
                                        @bind:after="ResetValidation" />
                             </div>

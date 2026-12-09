@@ -468,7 +468,7 @@
 
         if (IsDateSearch)
         {
-            url += $"?pickup={Pickup:yyyy-MM-ddTHH:mm}&returnDate={ReturnDate:yyyy-MM-ddTHH:mm}";
+            url += $"?pickup={Pickup!.Value.ToStandardDateTime()}&returnDate={ReturnDate!.Value.ToStandardDateTime()}";
         }
 
         return url;
