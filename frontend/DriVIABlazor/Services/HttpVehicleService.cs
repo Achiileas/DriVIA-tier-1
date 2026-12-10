@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using DriVIABlazor.Dtos;
 
 namespace DriVIABlazor.Services;
@@ -59,13 +60,13 @@ public class HttpVehicleService : IVehicleService
             () => client.PutAsJsonAsync($"api/vehicles/{id}/status", dto));
         return (await response.Content.ReadFromJsonAsync<VehicleDto>())!;
     }
-    
+
     public async Task RemoveAsync(int id)
     {
         using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
             () => client.DeleteAsync($"api/vehicles/{id}"));
     }
-    
+
     public async Task<VehicleImageDto?> GetImageAsync(int id)
     {
         try
@@ -87,5 +88,19 @@ public class HttpVehicleService : IVehicleService
         {
             return null;
         }
+    }
+
+    // Upload a vehicle picture to Tier 2
+    public async Task UploadImageAsync(int id, byte[] data, string contentType)
+    {
+        using MultipartFormDataContent form = new();
+
+        using ByteArrayContent imageContent = new(data);
+        imageContent.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+
+        form.Add(imageContent, "file", "vehicle-image");
+
+        using HttpResponseMessage response = await ApiErrorHelper.SendAsync(
+            () => client.PostAsync($"api/vehicles/{id}/image", form));
     }
 }
