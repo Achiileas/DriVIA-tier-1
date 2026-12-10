@@ -13,4 +13,6 @@ public interface IVehicleService
     Task<VehicleDto> UpdateStatusAsync(int id, string status);
     Task RemoveAsync(int id);
     Task<VehicleImageDto?> GetImageAsync(int id);
+    // Upload a picture for a vehicle
+    Task UploadImageAsync(int id, byte[] data, string contentType);
 }

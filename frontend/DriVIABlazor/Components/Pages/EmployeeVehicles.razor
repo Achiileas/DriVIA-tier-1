@@ -2,6 +2,7 @@
 
 @using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
+@using Microsoft.AspNetCore.Components.Forms
 
 @inject IVehicleService VehicleService
 @inject ILocationService LocationService
@@ -48,7 +49,7 @@
             <h2>Fleet Vehicles</h2>
 
             <button class="primary-button"
-                    disabled="@isSaving"
+                    disabled="@(isSaving || isReadingImage)"
                     @onclick="OpenAddForm">
                 Add Vehicle
             </button>
@@ -110,13 +111,13 @@
                                 <td>
                                     <div class="action-buttons">
                                         <button class="edit-button"
-                                                disabled="@isSaving"
+                                                disabled="@(isSaving || isReadingImage)"
                                                 @onclick="() => OpenEditForm(car)">
                                             Edit
                                         </button>
 
                                         <button class="delete-button"
-                                                disabled="@isSaving"
+                                                disabled="@(isSaving || isReadingImage)"
                                                 @onclick="() => OpenDeleteConfirmation(car)">
                                             Delete
                                         </button>
@@ -176,7 +177,9 @@
                             <option value="0">Select location</option>
                             @foreach (LocationDto location in locations)
                             {
-                                <option value="@location.Id">@location.Name</option>
+                                <option value="@location.Id">
+                                    @location.Name
+                                </option>
                             }
                         </select>
                     </div>
@@ -218,6 +221,52 @@
                     </div>
                 </div>
 
+                @if (!isEditing)
+                {
+                    <div class="image-upload-section">
+                        <label>Vehicle Picture (optional)</label>
+
+                        <div class="image-upload-box">
+                            <h4>Upload a car picture</h4>
+
+                            <p>JPG or PNG. Maximum file size: 1 MB.</p>
+
+                            <InputFile @key="imageInputKey"
+                                       OnChange="SelectImageAsync"
+                                       accept="image/jpeg,image/png"
+                                       disabled="@(isSaving || isReadingImage)" />
+
+                            @if (isReadingImage)
+                            {
+                                <p>Loading picture...</p>
+                            }
+
+                            @if (selectedImageData != null)
+                            {
+                                <img class="image-preview"
+                                     src="@($"data:{selectedImageContentType};base64,{Convert.ToBase64String(selectedImageData)}")"
+                                     alt="Selected vehicle picture" />
+
+                                <p>@selectedImageName</p>
+                            }
+
+                            @if (selectedImageData != null || imageError != "")
+                            {
+                                <button class="secondary-button"
+                                        disabled="@(isSaving || isReadingImage)"
+                                        @onclick="ClearImage">
+                                    Remove Picture
+                                </button>
+                            }
+
+                            @if (imageError != "")
+                            {
+                                <p class="error-message">@imageError</p>
+                            }
+                        </div>
+                    </div>
+                }
+
                 @if (validationMessage != "")
                 {
                     <p class="error-message">@validationMessage</p>
@@ -232,19 +281,19 @@
 
                 <div class="form-actions">
                     <button class="primary-button"
-                            disabled="@isSaving"
+                            disabled="@(isSaving || isReadingImage)"
                             @onclick="ValidateVehicle">
                         Check Details
                     </button>
 
                     <button class="save-button"
-                            disabled="@isSaving"
+                            disabled="@(isSaving || isReadingImage || imageError != "")"
                             @onclick="SaveVehicleAsync">
                         @(isSaving ? "Saving..." : isEditing ? "Save Changes" : "Save Vehicle")
                     </button>
 
                     <button class="secondary-button"
-                            disabled="@isSaving"
+                            disabled="@(isSaving || isReadingImage)"
                             @onclick="CloseForm">
                         Close
                     </button>
@@ -330,6 +379,16 @@
     private int horsepower;
     private DateOnly productionDate = DateOnly.FromDateTime(DateTime.Today);
 
+    // Store the selected vehicle picture
+    private const long MaxImageSize = 1024 * 1024;
+
+    private byte[]? selectedImageData;
+    private string selectedImageName = "";
+    private string selectedImageContentType = "";
+    private string imageError = "";
+    private bool isReadingImage;
+    private int imageInputKey;
+
     private VehicleDto? carToDelete;
 
     private int AvailableCount
@@ -357,7 +416,7 @@
             return cars.Count - AvailableCount;
         }
     }
-    
+
     protected override async Task OnInitializedAsync()
     {
         ClaimsPrincipal user = (await AuthState).User;
@@ -389,6 +448,8 @@
 
     private void OpenAddForm()
     {
+        ClearImage();
+
         showForm = true;
         isEditing = false;
         carToDelete = null;
@@ -412,6 +473,8 @@
 
     private void OpenEditForm(VehicleDto car)
     {
+        ClearImage();
+
         showForm = true;
         isEditing = true;
         carToDelete = null;
@@ -435,9 +498,67 @@
 
     private void CloseForm()
     {
+        ClearImage();
+
         showForm = false;
         validationMessage = "";
         formValid = false;
+    }
+
+    // Read the picture and check its size and type
+    private async Task SelectImageAsync(InputFileChangeEventArgs e)
+    {
+        selectedImageData = null;
+        selectedImageName = "";
+        selectedImageContentType = "";
+        imageError = "";
+        isReadingImage = true;
+        formValid = false;
+
+        try
+        {
+            IBrowserFile file = e.File;
+
+            if (file.ContentType != "image/jpeg" &&
+                file.ContentType != "image/png")
+            {
+                imageError = "Please select a JPG or PNG picture.";
+                return;
+            }
+
+            if (file.Size == 0 || file.Size > MaxImageSize)
+            {
+                imageError = "Please select a non-empty picture no larger than 1 MB.";
+                return;
+            }
+
+            using Stream stream = file.OpenReadStream(MaxImageSize);
+            using MemoryStream memoryStream = new();
+
+            await stream.CopyToAsync(memoryStream);
+
+            selectedImageData = memoryStream.ToArray();
+            selectedImageName = file.Name;
+            selectedImageContentType = file.ContentType;
+        }
+        catch (Exception)
+        {
+            imageError = "Could not read the selected picture.";
+        }
+        finally
+        {
+            isReadingImage = false;
+        }
+    }
+
+    // Remove the selected picture
+    private void ClearImage()
+    {
+        selectedImageData = null;
+        selectedImageName = "";
+        selectedImageContentType = "";
+        imageError = "";
+        imageInputKey++;
     }
 
     private void ValidateVehicle()
@@ -499,12 +620,18 @@
             return;
         }
 
+        if (imageError != "")
+        {
+            validationMessage = "Please remove or replace the invalid picture.";
+            return;
+        }
+
         formValid = true;
     }
 
     private async Task SaveVehicleAsync()
     {
-        if (isSaving)
+        if (isSaving || isReadingImage || imageError != "")
         {
             return;
         }
@@ -557,7 +684,37 @@
                     ProductionDate = productionDate
                 };
 
-                await VehicleService.AddAsync(dto);
+                VehicleDto createdVehicle =
+                    await VehicleService.AddAsync(dto);
+
+                // Upload the picture after receiving the new vehicle ID
+                if (selectedImageData != null)
+                {
+                    try
+                    {
+                        await VehicleService.UploadImageAsync(
+                            createdVehicle.Id,
+                            selectedImageData,
+                            selectedImageContentType);
+                    }
+                    catch (Exception ex)
+                    {
+                        showForm = false;
+                        formValid = false;
+
+                        ClearImage();
+
+                        actionMessage =
+                            $"Vehicle added, but picture upload failed: {ex.Message}";
+
+                        actionMessageClass = "error-message";
+
+                        await ReloadVehiclesAsync();
+                        return;
+                    }
+                }
+
+                ClearImage();
             }
 
             showForm = false;
@@ -574,7 +731,6 @@
         catch (Exception ex)
         {
             actionMessage = ex.Message;
-
             actionMessageClass = "error-message";
         }
         finally
@@ -603,15 +759,15 @@
             actionMessageClass = "success-message";
 
             await ReloadVehiclesAsync();
-            }
-            catch (Exception ex)
-            {
-                actionMessage = ex.Message;
-                actionMessageClass = "error-message";
-            }
-            finally
-            {
-                isSaving = false;
+        }
+        catch (Exception ex)
+        {
+            actionMessage = ex.Message;
+            actionMessageClass = "error-message";
+        }
+        finally
+        {
+            isSaving = false;
         }
     }
 
@@ -630,6 +786,8 @@
 
     private void OpenDeleteConfirmation(VehicleDto car)
     {
+        ClearImage();
+
         carToDelete = car;
         showForm = false;
         formValid = false;
