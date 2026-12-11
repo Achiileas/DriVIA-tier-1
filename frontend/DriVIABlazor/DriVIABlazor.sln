@@ -2,6 +2,8 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DriVIABlazor", "DriVIABlazor.csproj", "{8A67AE22-3654-4356-8600-B22EA166A959}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DriVIABlazor.Tests", "..\DriVIABlazor.Tests\DriVIABlazor.Tests.csproj", "{FA42A9C7-8410-41D3-92B4-A90D228895ED}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +14,9 @@ Global
 		{8A67AE22-3654-4356-8600-B22EA166A959}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8A67AE22-3654-4356-8600-B22EA166A959}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8A67AE22-3654-4356-8600-B22EA166A959}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FA42A9C7-8410-41D3-92B4-A90D228895ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FA42A9C7-8410-41D3-92B4-A90D228895ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FA42A9C7-8410-41D3-92B4-A90D228895ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FA42A9C7-8410-41D3-92B4-A90D228895ED}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
