@@ -1,0 +1,10 @@
+﻿@* this class will show one row of car information *@
+<div class="car-info-row">
+    <span class="info-label">@Label</span>
+    <span class="info-value">@Value</span>
+</div>
+
+@code {
+    [Parameter] public string Label { get; set; } = string.Empty;
+    [Parameter] public string Value { get; set; } = string.Empty;
+}

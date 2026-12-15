@@ -1,0 +1,130 @@
+﻿@page "/cars/{Id:int}"
+
+@using DriVIABlazor.Dtos
+@using DriVIABlazor.Services
+@using DriVIABlazor.Components.Shared
+@inject IVehicleService VehicleService
+
+<PageTitle>Car Details</PageTitle>
+
+<div class="details-page">
+
+    <a class="back-link" href="/cars">← Back to cars</a>
+
+    @if (loading)
+    {
+        <p class="page-message">Loading car...</p>
+    }
+    else if (errorMessage != "")
+    {
+        <p class="error-message">@errorMessage</p>
+    }
+    else if (car != null)
+    {
+        <div class="details-card">
+
+            @* Here connection for picture, in order to come for it 
+              from Tier 2 through the vehicle service *@
+            <div class="details-picture">
+                @if (picture != null)
+                {
+                    <img src="@($"data:{picture.ContentType};base64,{Convert.ToBase64String(picture.Data)}")"
+                         alt="@car.Model" />
+                }
+                else
+                {
+                    <p class="no-picture">No picture yet</p>
+                }
+            </div>
+
+            <div class="details-info">
+
+                <span class="@StatusClass(car)">@StatusText(car)</span>
+
+                <h1>@car.Model</h1>
+                <p class="details-category">@car.Category</p>
+                
+                <div class="details-grid">
+                    <CarInfoRow Label="Production year" Value="@car.ProductionDate.Year.ToString()" />
+                    <CarInfoRow Label="Horsepower" Value="@($"{car.Horsepower} HP")" />
+                    <CarInfoRow Label="Gearbox" Value="@car.Gearbox" />
+                    <CarInfoRow Label="Location" Value="@car.LocationName" />
+                </div>
+
+                <p class="details-price">@car.PricePerDay DKK / day</p>
+
+                @* Only customers can book *@
+                @if (CanBook(car))
+                {
+                    <AuthorizeView Roles="CUSTOMER">
+                        <Authorized>
+                            <a class="book-button" href="/book-car/@car.Id">Book Now</a>
+                        </Authorized>
+                        <NotAuthorized>
+                            <a class="login-button" href="/login">Log in to book this car</a>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                }
+                else
+                {
+                    <p class="unavailable-message">This car cannot be booked right now.</p>
+                }
+
+            </div>
+        </div>
+    }
+
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private VehicleDto? car;
+    private VehicleImageDto? picture;
+    private bool loading = true;
+    private string errorMessage = "";
+
+    // Here, we lod the car and its picture from Tier 2 
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            car = await VehicleService.GetByIdAsync(Id);
+            picture = await VehicleService.GetImageAsync(Id);
+        }
+        catch (Exception e)
+        {
+            errorMessage = e.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+    
+    private bool CanBook(VehicleDto car)
+    {
+        return car.Status == "AVAILABLE" || car.Status == "RENTED";
+    }
+
+    private string StatusText(VehicleDto car)
+    {
+        if (car.Status == "AVAILABLE")
+        {
+            return "Available";
+        }
+
+        if (car.Status == "RENTED")
+        {
+            return "Rented now";
+        }
+
+        return "Not available";
+    }
+
+    private string StatusClass(VehicleDto car)
+    {
+        return car.Status == "AVAILABLE" ? "status status-available" : "status status-unavailable";
+    }
+}

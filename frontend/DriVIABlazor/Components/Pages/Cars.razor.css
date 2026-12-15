@@ -565,3 +565,32 @@
         transform: none;
     }
 }
+
+/* Details and Book Now buttons */
+.card-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.card-buttons > * {
+    flex: 1;
+}
+
+.details-button {
+    display: block;
+    padding: 13px 15px;
+    box-sizing: border-box;
+    border: 1px solid #2563eb;
+    border-radius: 10px;
+    background: white;
+    color: #2563eb;
+    text-align: center;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.details-button:hover {
+    background: #eff6ff;
+    color: #1d4ed8;
+}

@@ -1,0 +1,156 @@
+﻿.details-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 24px;
+  font-family: 'Segoe UI', sans-serif;
+  color: #1e293b;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.page-message {
+  color: #64748b;
+}
+
+.error-message {
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+/* The card, where picture on the left, information on the right */
+.details-card {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 30px;
+  padding: 24px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.05);
+}
+
+.details-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f8fafc, #dbeafe);
+  overflow: hidden;
+}
+
+.details-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.no-picture {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.details-info h1 {
+  margin: 12px 0 4px;
+  font-size: 30px;
+  color: #0f172a;
+}
+
+.details-category {
+  margin: 0 0 20px;
+  color: #64748b;
+}
+
+/* status badge */
+.status {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-available {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-unavailable {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* Two rows of car information */
+.details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.details-price {
+  margin: 0 0 16px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1e40af;
+}
+
+/* Buttons */
+.book-button,
+.login-button {
+  display: block;
+  padding: 13px 15px;
+  border-radius: 10px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.book-button {
+  background: #2563eb;
+  color: white;
+}
+
+.book-button:hover {
+  background: #1d4ed8;
+  color: white;
+}
+
+.login-button {
+  background: white;
+  color: #2563eb;
+  border: 1px solid #2563eb;
+}
+
+.login-button:hover {
+  background: #eff6ff;
+}
+
+.unavailable-message {
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #64748b;
+  text-align: center;
+  font-weight: 600;
+}
+
+/* Moving pic for small screen */
+@media (max-width: 800px) {
+  .details-card {
+    grid-template-columns: 1fr;
+  }
+}

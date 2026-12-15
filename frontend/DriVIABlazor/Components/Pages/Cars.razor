@@ -232,57 +232,14 @@
                             }
 
                             <h3>@car.Model</h3>
-
                             <p class="car-category">
                                 @car.Category
                             </p>
+                           
 
                             @* Car specifications *@
                             <div class="car-details">
-
-                                @* Production year *@
-                                <div class="car-detail">
-
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                         viewBox="0 0 24 24"
-                                         fill="none"
-                                         stroke="currentColor"
-                                         stroke-width="1.8"
-                                         stroke-linecap="round"
-                                         stroke-linejoin="round"
-                                         aria-hidden="true">
-
-                                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                                        <path d="M16 3v4M8 3v4M3 10h18" />
-
-                                    </svg>
-
-                                    <span>@car.ProductionDate.Year</span>
-
-                                </div>
-
-                                @* Engine horsepower *@
-                                <div class="car-detail">
-
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                         viewBox="0 0 24 24"
-                                         fill="none"
-                                         stroke="currentColor"
-                                         stroke-width="1.8"
-                                         stroke-linecap="round"
-                                         stroke-linejoin="round"
-                                         aria-hidden="true">
-
-                                        <path d="M4 19a10 10 0 1 1 16 0" />
-                                        <path d="M12 13l4-4" />
-                                        <circle cx="12" cy="13" r="1" />
-
-                                    </svg>
-
-                                    <span>@car.Horsepower HP</span>
-
-                                </div>
-
+                                
                                 @* Rental location *@
                                 <div class="car-detail">
 
@@ -328,7 +285,7 @@
                                 </div>
 
                             </div>
-
+                            
                             @* Daily price and booking button *@
                             <div class="car-footer">
 
@@ -344,19 +301,27 @@
 
                                 </div>
                                 
+                                <div class="card-buttons">
+
+                                    <a class="details-button" href="/cars/@car.Id">
+                                        Details
+                                    </a>
+
                                     @if (CanBook(car))
                                     {
                                         <a class="book-button"
-                                       href="@BookingUrl(car)">
-                                        Book Now
-                                    </a>
-                                }
-                                else
-                                {
-                                    <span class="unavailable-button">
-                                        Not available
-                                    </span>
-                                }
+                                           href="@BookingUrl(car)">
+                                            Book Now
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="unavailable-button">
+                                            Not available
+                                        </span>
+                                    }
+
+                                </div>
 
                             </div>
 
