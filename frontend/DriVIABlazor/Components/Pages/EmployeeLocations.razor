@@ -1,10 +1,10 @@
-
 @page "/employee/locations"
 
 @using DriVIABlazor.Dtos
 @using DriVIABlazor.Services
 
 @inject ILocationService LocationService
+@inject IJSRuntime JS
 
 <PageTitle>Employee Location Management</PageTitle>
 
@@ -112,7 +112,7 @@
         @* The same form is used for adding and editing locations. *@
         @if (showForm)
         {
-            <div class="location-form">
+            <div class="location-form" @ref="formBox">
 
                 @if (isEditing)
                 {
@@ -168,7 +168,7 @@
         @* Ask for confirmation before deleting a location. *@
         @if (locationToDelete != null)
         {
-            <div class="delete-confirmation">
+            <div class="delete-confirmation" @ref="confirmBox">
 
                 <h3>Delete Location #@locationToDelete.Id</h3>
 
@@ -205,6 +205,23 @@
 </div>
 
 @code {
+    // the page scrolls down 
+    private ElementReference formBox;
+    private ElementReference confirmBox;
+    private string scrollTarget = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (scrollTarget == "")
+        {
+            return;
+        }
+
+        ElementReference target = scrollTarget == "form" ? formBox : confirmBox;
+        scrollTarget = "";
+
+        await JS.InvokeVoidAsync("scrollToElement", target);
+    }
 
     // The logged-in user, so we can check the role.
     [CascadingParameter]
@@ -271,6 +288,7 @@
     // Open an empty form for adding a new rental location.
     private void OpenAddForm()
     {
+        scrollTarget = "form";
         showForm = true;
         isEditing = false;
         locationToDelete = null;
@@ -287,6 +305,7 @@
     // Fill the form with the selected location's existing details.
     private void OpenEditForm(LocationDto location)
     {
+        scrollTarget = "form";
         showForm = true;
         isEditing = true;
         locationToDelete = null;
@@ -392,6 +411,7 @@
    
     private void OpenDeleteConfirmation(LocationDto location)
     {
+        scrollTarget = "confirm"; 
         locationToDelete = location;
         showForm = false;
         validationMessage = "";

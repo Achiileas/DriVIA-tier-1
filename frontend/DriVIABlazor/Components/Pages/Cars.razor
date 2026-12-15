@@ -211,11 +211,17 @@
 
                         <div class="car-content">
 
-                            @* Show the current availability *@
-                            @if (car.Status == "AVAILABLE")
+                            @* Show the availability *@
+                            @if (IsDateSearch || car.Status == "AVAILABLE")
                             {
                                 <span class="car-status status-available">
                                     Available
+                                </span>
+                            }
+                            else if (car.Status == "RENTED")
+                            {
+                                <span class="car-status status-unavailable">
+                                    Rented now
                                 </span>
                             }
                             else
@@ -337,10 +343,10 @@
                                     </span>
 
                                 </div>
-
-                                @if (car.Status == "AVAILABLE")
-                                {
-                                    <a class="book-button"
+                                
+                                    @if (CanBook(car))
+                                    {
+                                        <a class="book-button"
                                        href="@BookingUrl(car)">
                                         Book Now
                                     </a>
@@ -453,6 +459,11 @@
         selectedGearbox = "";
 
         filteredCars = cars.ToList();
+    }
+
+    private static bool CanBook(VehicleDto car)
+    {
+        return car.Status == "AVAILABLE" || car.Status == "RENTED";
     }
 
     // Find the location name using its id.

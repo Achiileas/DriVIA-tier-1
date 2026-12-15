@@ -4,6 +4,7 @@
 @using DriVIABlazor.Services
 
 @inject IReservationService ReservationService
+@inject IJSRuntime JS
 
 <PageTitle>My Reservations - DriVIA</PageTitle>
 
@@ -138,7 +139,7 @@
 
                 @if (editingReservation != null)
                 {
-                    <div class="edit-reservation-form">
+                    <div class="edit-reservation-form" @ref="formBox">
 
                         <h4>Edit Reservation #@editingReservation.Id</h4>
 
@@ -197,7 +198,7 @@
 
                 @if (reservationToCancel != null)
                 {
-                    <div class="cancel-confirmation">
+                    <div class="cancel-confirmation" @ref="confirmBox">
 
                         <h4>
                             Cancel Reservation #@reservationToCancel.Id
@@ -245,6 +246,23 @@
 </div>
 
 @code {
+    // the page scrolls down
+    private ElementReference formBox;
+    private ElementReference confirmBox;
+    private string scrollTarget = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (scrollTarget == "")
+        {
+            return;
+        }
+
+        ElementReference target = scrollTarget == "form" ? formBox : confirmBox;
+        scrollTarget = "";
+
+        await JS.InvokeVoidAsync("scrollToElement", target);
+    }
     // The logged-in user, so we can check the role
     [CascadingParameter]
     private Task<AuthenticationState> AuthState { get; set; } = default!;
@@ -309,6 +327,7 @@
 
     private void OpenEditForm(ReservationDto reservation)
     {
+	    scrollTarget = "form";  
         editingReservation = reservation;
         reservationToCancel = null;
         
@@ -365,6 +384,7 @@
 
     private void OpenCancelConfirmation(ReservationDto reservation)
     {
+	    scrollTarget = "confirm";
         reservationToCancel = reservation;
         editingReservation = null;
         actionMessage = "";

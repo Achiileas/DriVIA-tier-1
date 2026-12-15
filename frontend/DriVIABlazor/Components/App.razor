@@ -21,6 +21,11 @@
 <Routes @rendermode="PageRenderMode"/>
 <ReconnectModal/>
 
+<script>
+    // Scrolls down automatically 
+    window.scrollToElement = (element) => element?.scrollIntoView({ behavior: "smooth", block: "start" });
+</script>
+
 <script src="@Assets["_framework/blazor.web.js"]"></script>
 
 </body>

@@ -6,6 +6,7 @@
 
 @inject IVehicleService VehicleService
 @inject ILocationService LocationService
+@inject IJSRuntime JS
 
 <PageTitle>Employee Vehicle Management</PageTitle>
 
@@ -132,7 +133,7 @@
 
         @if (showForm)
         {
-            <div class="vehicle-form">
+            <div class="vehicle-form" @ref="formBox">
 
                 @if (isEditing)
                 {
@@ -303,7 +304,7 @@
 
         @if (carToDelete != null)
         {
-            <div class="delete-confirmation">
+            <div class="delete-confirmation" @ref="confirmBox">
                 <h3>Delete Vehicle #@carToDelete.Id</h3>
 
                 <p>
@@ -346,6 +347,23 @@
 </div>
 
 @code {
+    // the page scrolls down to them when they open
+    private ElementReference formBox;
+    private ElementReference confirmBox;
+    private string scrollTarget = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (scrollTarget == "")
+        {
+            return;
+        }
+
+        ElementReference target = scrollTarget == "form" ? formBox : confirmBox;
+        scrollTarget = "";
+
+        await JS.InvokeVoidAsync("scrollToElement", target);
+    }
     // The logged-in user, so we can check the role
     [CascadingParameter]
     private Task<AuthenticationState> AuthState { get; set; } = default!;
@@ -448,6 +466,7 @@
 
     private void OpenAddForm()
     {
+        scrollTarget = "form";
         ClearImage();
 
         showForm = true;
@@ -473,6 +492,7 @@
 
     private void OpenEditForm(VehicleDto car)
     {
+        scrollTarget = "form";
         ClearImage();
 
         showForm = true;
@@ -786,6 +806,7 @@
 
     private void OpenDeleteConfirmation(VehicleDto car)
     {
+        scrollTarget = "confirm";
         ClearImage();
 
         carToDelete = car;
