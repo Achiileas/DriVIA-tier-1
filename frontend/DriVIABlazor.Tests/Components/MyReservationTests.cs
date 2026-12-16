@@ -24,8 +24,10 @@ public class MyReservationTests
 
         _context.Services.AddSingleton<IReservationService>(
             _reservationService);
-    }
 
+        _context.JSInterop
+            .SetupVoid("scrollToElement", _ => true);
+    }
     [TearDown]
     public void TearDown()
     {

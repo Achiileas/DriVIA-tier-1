@@ -51,6 +51,9 @@ public class EmployeeLocationsTests
     private static void RegisterService(BunitContext context, FakeLocationService service)
     {
         context.Services.AddSingleton<ILocationService>(service);
+
+        context.JSInterop
+            .SetupVoid("scrollToElement", _ => true);
     }
 
     [Test]

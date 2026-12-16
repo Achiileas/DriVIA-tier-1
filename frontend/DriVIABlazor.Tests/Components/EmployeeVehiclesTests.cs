@@ -666,6 +666,8 @@ public class EmployeeVehiclesTests
     {
         context.Services.AddSingleton<IVehicleService>(vehicles);
         context.Services.AddSingleton<ILocationService>(locations);
+        context.JSInterop
+            .SetupVoid("scrollToElement", _ => true);
     }
 
     private sealed class FakeVehicleService : IVehicleService

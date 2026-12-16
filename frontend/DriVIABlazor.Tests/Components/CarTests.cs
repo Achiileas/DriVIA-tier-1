@@ -242,9 +242,8 @@ public class CarsTests
         Assert.That(_cut.Find(".book-button").TextContent, Does.Contain("Book Now"));
         Assert.That(_cut.Markup, Does.Contain("/book-car/1"));
     }
-
     [Test]
-    public void Cars_WhenUnavailable_ShowsUnavailableMessage()
+    public void Cars_WhenRented_CanBeBookedForFutureDates()
     {
         _vehicleService.Cars = new List<VehicleDto>
         {
@@ -253,10 +252,10 @@ public class CarsTests
 
         _cut = _context.Render<Cars>();
 
-        Assert.That(_cut.Find(".unavailable-button").TextContent,
-            Does.Contain("Not available"));
+        Assert.That(_cut.Find(".book-button").TextContent,
+            Does.Contain("Book Now"));
 
-        Assert.That(_cut.FindAll(".book-button"), Is.Empty);
+        Assert.That(_cut.FindAll(".unavailable-button"), Is.Empty);
     }
 
     private static VehicleDto CreateCar(
